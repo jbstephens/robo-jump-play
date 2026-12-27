@@ -29,9 +29,22 @@
   body.no-toy #tp .tp-north { display: none; }   /* no TOY button until he has a toy */
   #msg { left: 0; right: 0; top: 24%; text-align: center; font-size: 54px; font-weight: bold; color: #ffeb3b; transition: opacity .3s; }
   #tip { left: 50%; transform: translateX(-50%); bottom: calc(20px + env(safe-area-inset-bottom)); width: max-content; max-width: max(260px, calc(100vw - 500px)); box-sizing: border-box; text-align: center; font-size: 24px; color: #fff;
-         background: rgba(20,10,60,.72); border: 3px solid rgba(255,255,255,.5); border-radius: 22px; padding: 8px 20px; opacity: 0; transition: opacity .3s; }   /* below Robo, between the thumbs */
+         background: rgba(20,10,60,.72); border: 3px solid rgba(255,255,255,.5); border-radius: 22px; padding: 8px 20px; opacity: 0; transition: opacity .3s; line-height: 1.5; font-weight: bold; }
+  /* pictures in a tip (B20): a keycap, the game's own round touch button with four dots that show where it sits, a pad button, Dusty's face */
+  #tip .kp { display: inline-flex; align-items: center; justify-content: center; vertical-align: middle; margin: -6px 5px; font-weight: bold; color: #fff; box-sizing: border-box; position: relative; text-shadow: none; }
+  #tip .kp-key { min-width: 42px; height: 42px; padding: 0 10px; border-radius: 9px; background: linear-gradient(#fff, #d5d9ee); color: #1a1050; border: 2px solid #7d86b4; border-bottom-width: 7px; font-size: 21px; }
+  #tip .kp-wide { min-width: 118px; font-size: 15px; letter-spacing: 3px; }
+  #tip .kp-touch { width: 58px; height: 58px; border-radius: 50%; border: 3px solid rgba(255,255,255,.9); font-size: 14px; margin-right: 22px; box-shadow: 0 3px 0 rgba(0,0,0,.4); }
+  #tip .kp-pad { width: 42px; height: 42px; border-radius: 50%; border: 3px solid #fff; font-size: 21px; }
+  #tip .kp-stick { width: 52px; height: 52px; border-radius: 50%; border: 3px solid rgba(255,255,255,.8); background: rgba(255,255,255,.18); }
+  #tip .kp-stick b { width: 24px; height: 24px; border-radius: 50%; background: #fff; transform: translate(6px, -7px); }
+  #tip .kp-at { position: absolute; right: -21px; bottom: 2px; display: grid; grid-template-columns: 7px 7px; gap: 3px; }
+  #tip .kp-at b { width: 7px; height: 7px; border-radius: 50%; background: rgba(255,255,255,.35); }
+  #tip .kp-dusty { width: 48px; height: 48px; vertical-align: middle; margin: -10px 6px -6px -8px; }   /* below Robo, between the thumbs */
   #bossbar { left: 50%; transform: translateX(-50%); top: calc(64px + env(safe-area-inset-top)); width: min(70vw, 520px); text-align: center; font-size: 24px; }
   @media (orientation: portrait) { #bossbar { top: calc(124px + env(safe-area-inset-top)); } }   /* under the level's name */
+  @media (orientation: landscape) and (max-width: 1400px) { #bossbar, #crabbar { left: calc(50% - 100px) !important; width: min(44vw, 520px) !important; } }   /* iPad width: clear of the level's name on the right (B14) */
+  @media (orientation: portrait) { #crabbar { top: calc(124px + env(safe-area-inset-top)) !important; } }
   #bossbar .bar { height: 22px; border: 3px solid #fff; border-radius: 14px; background: rgba(0,0,0,.4); overflow: hidden; margin-top: 4px; }
   #bossbar .fill { height: 100%; background: linear-gradient(90deg, #ea80fc, #7c4dff); transition: width .4s; }
   .screen { position: fixed; inset: 0; z-index: 20; display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center; gap: 14px; padding: 16px; box-sizing: border-box; }
@@ -197,13 +210,23 @@ const hoop = (c, r, n) => Array.from({ length: n }, (_, i) => [c[0] + Math.cos(i
 const toy = (k, x, y, z, n = 0) => ({ k, x, y, z, n });   // a thing that reacts to touch: k = 'crate' | 'bush' | 'shroom' | 'bell'; n coins hide in it until it is popped, shaken, bounced on or rung
 function toyCoins(L) { for (const t of L.toys) { t.coins = []; for (let i = 0; i < t.n; i++) { const a = i / t.n * 6.283 + 0.6; t.coins.push(L.coins.length); L.coins.push([t.x + Math.cos(a) * 0.95, t.y + 0.9, t.z + Math.sin(a) * 0.95]); } } return L; }
 
+// liftBeyond: everything of a level further along than zCut (z < zCut) moves up dy and on dz, in one piece: it opens room for a new step in the middle of a
+// level without rewriting every number after it. An island with fix: 1 stays where it is written (the new step itself).
+function liftBeyond(L, zCut, dy, dz) {
+  const mv = a => { if (a[2] < zCut) { a[1] += dy; a[2] += dz; } }, mo = o => { if (o.z < zCut && !o.fix) { o.y += dy; o.z += dz; } };
+  L.plats.forEach(mo); L.coins.forEach(mv); L.enemies.forEach(mo); L.springs.forEach(mo); L.checks.forEach(mo); if (L.goal) mv(L.goal); (L.bits || []).forEach(mv); (L.toys || []).forEach(mo); (L.dust || []).forEach(mv);
+  for (const k of ['gifts', 'buttons', 'tips', 'toyTips']) (L[k] || []).forEach(o => { const far = o.at[2] < zCut; mv(o.at); if (far && o.face) o.face[1] += dz; });
+  (L.rails || []).forEach(r => r.pts.forEach(mv)); return L;
+}
+
 // Level 1, the long one. Its idea: THINGS THAT MOVE AND BOUNCE. Islands are in path order; `opt: 1` islands are off the main path (secrets, the other
 // windmill islands) and the pilot skips them. New island kinds (src/p04c-things.html): sink: 1 (a lily pad that sinks while he stands on it),
 // orbit: [centreX, centreZ, seconds] (goes round), leaf / cloud (looks only). New level fields: bits (the three Golden Bits), toys, tips
 // ({ at, r, text, moves }: shown once when he comes within r; moves: 1 = only when the new moves exist), rails (drawn and ridden by the moves code),
 // props (big scenery), fallBelow (metres under the islands near him at which a fall is over).
-const GRASS = toyCoins({ name: 'Grass Islands', emoji: '🌱', theme: 'grass', start: [0, 0, 2], fallBelow: 9,
-  tip: 'Run with the arrows. SPACE jumps!',
+const GRASS = dustCoins(toyCoins({ name: 'Grass Islands', emoji: '🌱', theme: 'grass', start: [0, 0, 2], fallBelow: 9,
+  tip: '{RUN} run!  {JUMP} jump!  HOLD {JUMP} = fly!',
+  dust: [[-4.9, 0, 2.4, 1.3, 4], [-2.3, 1.5, -47.7, 1.1, 4], [5.6, 12, -136.2, 1.2, 5]],   // dust clouds: [x, y, z, r, coins]. Dusty sweeps one away when he comes near, and its coins burst out (p04h-dusty)
   plats: [
     P(0, 0, 0, 7), P(0, 0, -12.5, 4.5), P(4, 0.6, -21, 3.5), P(4, 1.2, -29.5, 3.5), P(-1, 1.5, -37, 4),                      //  0-4  the meadow, easy hops, the first Gloopy, flag 1
     P(-1, 1.5, -47, 3), P(5, 2.2, -54, 3), P(5, 2.2, -64, 3.5),                                                              //  5-7  real gaps, flag 2
@@ -244,25 +267,30 @@ const GRASS = toyCoins({ name: 'Grass Islands', emoji: '🌱', theme: 'grass', s
     toy('shroom', 1.4, 1.5, -39, 1), toy('crate', 7.4, 2.2, -62.6, 3), toy('bell', 7, 2.2, -86.6, 3), toy('shroom', 3.2, 2.2, -86), toy('bush', 7.2, 7, -107.4, 1), toy('crate', -4, 12, -121.6, 3),
     toy('crate', -0.6, 16.5, -155.9, 3), toy('bush', 2.6, 16.5, -183.6, 1), toy('crate', -2.6, 16.5, -211, 3), toy('bush', -3.6, 19.5, -247.6, 1), toy('shroom', 3.4, 19.5, -253.6, 1), toy('bell', -3.6, 42, -259, 3), toy('crate', -1.7, 0, -4.6), toy('crate', 1.8, 0, -5)],
   gifts: [{ toy: 'bonk', at: [0, 0, -1.2] }], buttons: [{ at: [-1.6, 3.2, -66.6], face: [3.4, -64.6] }, { at: [0, 13.4, -122.8], face: [-6, -120] }],
-  toyTips: [{ at: [0, 0, -10], r: 2.6, toy: 'bonk', text: 'A Gloopy! Look at him and press {TOY}: BONK!' }, { at: [3.4, 2.2, -64.6], r: 2.2, toy: 'bonk', text: 'A BONK BUTTON! Look at it and press {TOY}!' }, { at: [-4.4, 12, -120.4], r: 1.8, toy: 'bonk', text: 'Another BONK BUTTON! {TOY}!' }],
-  tips: [{ at: [4, 0.6, -21], r: 3.5, text: 'A Gloopy! Jump on his head, or spin with {BOP}!' }, { at: [5, 2.2, -64], r: 3, text: 'The yellow island moves. Hop on when it comes!' },
-    { at: [5, 2.2, -98], r: 3, text: 'Red springs go BOING! Hold {JUMP} to float down.' }, { at: [-3, 16.5, -154.5], r: 3, text: 'Lily pads sink! Keep hopping.' },
+  toyTips: [{ at: [0, 0, -10], r: 2.6, toy: 'bonk', text: 'A Gloopy! {TOY} BONK!' }, { at: [3.4, 2.2, -64.6], r: 2.2, toy: 'bonk', text: 'A BONK BUTTON! {TOY}' }, { at: [-4.4, 12, -120.4], r: 1.8, toy: 'bonk', text: 'Another BONK BUTTON! {TOY}!' }],
+  tips: [{ at: [4, 0.6, -21], r: 3.5, text: 'A Gloopy! {JUMP} on his head, or {BOP}!' }, { at: [5, 2.2, -64], r: 3, text: 'The yellow island moves. Hop on when it comes!' },
+    { at: [5, 2.2, -98], r: 3, text: 'Red springs go BOING! HOLD {JUMP} = float.' }, { at: [-3, 16.5, -154.5], r: 3, text: 'Lily pads sink! Keep hopping.' },
     { at: [0, 16.5, -182], r: 3.5, text: 'The windmill islands go round and round. Hop on one!' }, { at: [0, 16.5, -209.5], r: 3.5, text: 'All aboard the big island! Jump through the coin hoops!' },
     { at: [0, 19.5, -249], r: 4, text: 'The GIANT beanstalk! Spring up, up, up to the rocket!' },
-    { at: [-5, 0, -3], r: 2.5, text: 'Way up there! Press {JUMP} again in the air: DOUBLE JUMP!', moves: 1 }, { at: [8, 2.2, -88.5], r: 2, text: '{DASH} then {JUMP} is a LONG JUMP!', moves: 1 },
+    { at: [-5, 0, -3], r: 2.5, text: 'Way up there! {JUMP} {JUMP} = DOUBLE JUMP!', moves: 1 }, { at: [8, 2.2, -88.5], r: 2, text: '{DASH} {JUMP} = LONG JUMP!', moves: 1 },
     { at: [-5.5, 16.5, -156], r: 2, text: 'Jump on the rail and GRIND!', moves: 1 }],
   rails: [{ pts: [[-7.5, 17.6, -158.5], [-9.6, 18.9, -164], [-9.2, 19.9, -169.5], [-7, 18.8, -175], [-3.5, 17.4, -180]] }],
-  props: [{ k: 'stalk', r: 1.05, pts: [[0, 18, -256.2], [0.5, 25, -255.6], [-0.5, 31, -257], [0.4, 37, -258.2], [0, 40.4, -260.6]] }, { k: 'mill', x: 0, y: 16.5, z: -196 }] });
+  props: [{ k: 'stalk', r: 1.05, pts: [[0, 18, -256.2], [0.5, 25, -255.6], [-0.5, 31, -257], [0.4, 37, -258.2], [0, 40.4, -260.6]] }, { k: 'mill', x: 0, y: 16.5, z: -196 }] }));
 
 const LEVELS = [
   GRASS,
 
   // Level 2. Its idea: ICE (slippy) AND ISLANDS THAT RISE. The old cave is its first half; then an ice lane with a Gloopy, the lift again and higher,
   // an ice island that slides sideways, and the big ice slide down to the rocket (or the rail over it). Islands in path order; opt: 1 = off the path.
-  toyCoins({ name: 'Crystal Caves', emoji: '💎', theme: 'ice', start: [0, 0, 2], fallBelow: 9,
+  // Cycle 6, THE BUBBLE STEP (B21, D14, D16b): after flag 3 the way on is a shelf 5.3 m up (island 10, need: 'bubble'): too high for a double jump (4.1 m).
+  // He blows a bubble with the Blooper this level hands him at its start, bounces on it and jumps again. No gap under it to speak of, and flag 3 is on the island before.
+  // Everything after it was lifted 5.3 m and moved on 5.5 m in one piece (liftBeyond): the numbers below, beyond z -70.5, are the old ones.
+  dustCoins(toyCoins(liftBeyond({ name: 'Crystal Caves', emoji: '💎', theme: 'ice', start: [0, 0, 2], fallBelow: 9,
+    dust: [[-4.3, 0, -2, 1.1, 4], [-1.4, 5.5, -52.6, 1.2, 4], [2, 12, -118.8, 1.1, 4]],
     tip: 'Ice is slippy! Go slow on the blue islands.',
     plats: [P(0, 0, 0, 5), B(0, 0, -10, 4, 6, { ice: 1 }), P(0, 1.5, -17, 2.8, { ice: 1 }), P(-5, 3, -22, 2.5), P(-5, 3, -28, 2.5, { move: [0, 3, 0, 4] }),   //  0-4  ice, the lift
             P(-5, 6, -35, 3, { ice: 1 }), P(-5, 5.5, -47.5, 3), P(1, 5.5, -55, 4), B(8, 6, -60, 4, 4, { ice: 1 }), P(14, 7, -66, 4),                       //  5-9  flag 1, the hover gap, flags 2 and 3
+            P(14, 12.3, -73, 2.8, { fix: 1, need: 'bubble' }),                                                                                             // 10    THE BUBBLE STEP: the shelf
             B(14, 7, -75, 4, 7, { ice: 1 }), P(14, 7.5, -84, 2.8, { ice: 1 }), P(8, 8, -89, 3),                                                            // 10-12 the ice lane with a Gloopy on it, flag 4
             P(8, 8, -96, 2.5, { move: [0, 4, 0, 4] }), P(8, 12, -103, 3, { ice: 1 }),                                                                      // 13-14 the lift again, higher, onto ice
             P(8, 12, -110, 2.5, { ice: 1, move: [-8, 0, 0, 5] }), P(0, 12, -117, 3.5),                                                                     // 15-16 both at once: ice that slides sideways; flag 5
@@ -272,7 +300,7 @@ const LEVELS = [
             P(8, 7.5, -104, 2.2, { opt: 1 }),       // hidden underneath the high ice island, a hop from the lift when it is down
             P(-14.2, 11.6, -35.5, 2.6, { opt: 1 }), P(-5.3, 12, -116.2, 1.5, { opt: 1, hid: 0 }), P(-9, 12, -117.2, 1.5, { opt: 1, hid: 0 })],   // high up beside flag 1: only a bounce on a bubble gets him there
     coins: [...line([0, 1, -8], [0, 1, -12], 3), ...ring([0, 1.5, -17], 1.7, 5), ...line([-5, 4, -27], [-5, 8, -27], 3), ...ring([-5, 6, -35], 1.8, 5),
-            ...line([-5, 9, -39], [-5, 9, -44], 4), ...ring([1, 5.5, -55], 2.8, 6), ...line([8, 7, -59], [8, 7, -61], 2), ...line([12, 8, -64], [15, 8, -67], 3),
+            ...line([-5, 9, -39], [-5, 9, -44], 4), ...ring([1, 5.5, -55], 2.8, 6), ...line([8, 7, -59], [8, 7, -61], 2), ...line([12, 8, -64], [15, 8, -67], 3), ...line([14, 9.6, -69.2], [14, 12.6, -70.3], 3),
             ...line([14, 8, -72.5], [14, 8, -77.5], 4), ...ring([14, 7.5, -84], 1.6, 4), ...line([12, 9.4, -85.5], [10, 9.6, -87.5], 2), ...ring([8, 8, -89], 1.2, 4),
             ...line([8, 9, -96], [8, 13, -96], 3), ...hoop([8, 14.2, -98.6], 1.3, 6),   // the hoop: up where a bubble bounce (or a jump off the top of the lift) goes
             ...ring([8, 12, -103], 1.7, 5), ...line([6, 13, -110], [1, 13, -110], 4), ...ring([0, 12, -117], 2.2, 6),
@@ -280,22 +308,25 @@ const LEVELS = [
             [6.2, 14.2, -123.5], [8, 14.3, -127], [8.8, 13.9, -131], ...hoop([9, 13.5, -135], 1.5, 6), [7.8, 12.9, -138.5], [5, 11.8, -143],     // along the rail, through a ring of coins
             ...ring([14, 8, -92], 1.2, 3), ...ring([-13.5, 12, -117], 1.4, 5), ...line([7.2, 8.5, -104.6], [8.8, 8.5, -104.6], 2),
             [-10.8, 9.4, -35.2], [-11, 10.8, -35.3], [-11.2, 12.4, -35.4], ...ring([-14.2, 11.6, -35.5], 1.6, 8)],     // up there by flag 1: a bubble, a bounce and a double jump
-    enemies: [E(1, 5.5, -55, 0, 2.6), E(14, 7, -66, 2, 0, 1.2), E(14, 7, -75, 0, 2.4, 1.2), E(-2.4, 9, -147, 0, 2.6, 1.3), E(2.4, 9, -149, 0, 2.6, 1.7)],
+    enemies: [E(1, 5.5, -55, 0, 2.6), E(8, 8, -89, 1.6, 0, 1.2), E(14, 7, -75, 0, 2.4, 1.2), E(-2.4, 9, -147, 0, 2.6, 1.3), E(2.4, 9, -149, 0, 2.6, 1.7)],
     springs: [], checks: [C(-5, 6, -34), C(3.4, 5.5, -57), C(11.6, 7, -68), C(6.2, 8, -90.8), C(-2.2, 12, -119)], goal: [0, 9, -151], hover: [-5, 6, -38],
     bits: [[14, 9.3, -92], [-13.5, 13.3, -117], [8, 8.8, -104]],
     toys: [toy('crate', 3, 0, 1.6, 3), toy('crate', -3.2, 0, -1, 3), toy('shroom', -1.8, 5.5, -57.2, 1), toy('crate', 3.4, 5.5, -53, 3), toy('crate', 16.4, 7, -64.4, 3),
       toy('bell', 9.8, 8, -90.4, 3), toy('crate', 2.4, 12, -115.4, 3), toy('crate', -4, 9, -150, 3), toy('bell', 4, 9, -150.4, 3), toy('crate', -14.4, 11.6, -35.7)],
     gifts: [{ toy: 'bubble', at: [0, 0, -1.4] }, { toy: 'bonk', at: [2.2, 0, -1.8] }], buttons: [{ at: [-5, 13.3, -121], face: [0, -117] }],     // a toy he should have by now is always waiting at the start of a level
-    toyTips: [{ at: [-6.4, 6, -35.4], r: 1.8, toy: 'bubble', text: 'Coins way up there! Blow a bubble with {TOY}, BOUNCE on it, then {JUMP} again!' }, { at: [1, 5.5, -51.6], r: 1.4, toy: 'bubble', text: 'Blow a bubble at the Gloopy. Up he floats! Bounce on him!' },
-      { at: [8, 8, -90.2], r: 1.5, toy: 'bubble', text: 'No time for the lift? Blow a bubble over the gap with {TOY} and BOUNCE up!' }],
-    tips: [{ at: [1, 5.5, -55], r: 3, text: 'Press {DASH} to rocket DASH! It pops crates too.', moves: 1 }, { at: [8, 8, -89], r: 2.6, text: 'The lift again! Wait for it, then ride it up.' },
-      { at: [8, 12, -103], r: 2.6, text: 'This ice island slides away! Hop on when it comes.' }, { at: [-2.4, 12, -117], r: 1.6, text: 'A Golden Bit, far away! {DASH} then {JUMP} is a LONG JUMP!', moves: 1 },
+    toyTips: [{ at: [14, 7, -66], r: 3.2, toy: 'bubble', text: '{DUSTY} Too high! {TOY} a bubble, BOUNCE, {JUMP}!' }, { at: [-6.4, 6, -35.4], r: 1.8, toy: 'bubble', text: 'Coins way up! {TOY} a bubble, BOUNCE, {JUMP}!' }, { at: [1, 5.5, -51.6], r: 1.4, toy: 'bubble', text: '{TOY} a bubble at the Gloopy! Up he floats!' },
+      { at: [8, 8, -90.2], r: 1.5, toy: 'bubble', text: 'No time for the lift? {TOY} a bubble and BOUNCE!' }],
+    tips: [{ at: [1, 5.5, -55], r: 3, text: '{DASH} = rocket DASH! It pops crates.', moves: 1 }, { at: [8, 8, -89], r: 2.6, text: 'The lift again! Wait for it, then ride it up.' },
+      { at: [8, 12, -103], r: 2.6, text: 'This ice island slides away! Hop on when it comes.' }, { at: [-2.4, 12, -117], r: 1.6, text: 'A Golden Bit, far away! {DASH} {JUMP} = LONG JUMP!', moves: 1 },
       { at: [0, 12, -119.5], r: 1.6, text: 'The big ice slide! Whee! Or jump on the rail and GRIND.' }],
-    rails: [{ pts: [[4.2, 13.1, -120], [8, 13.4, -127], [9, 12.6, -135], [6.5, 11.4, -141.5], [3.6, 10.4, -144.5]] }] }),
+    rails: [{ pts: [[4.2, 13.1, -120], [8, 13.4, -127], [9, 12.6, -135], [6.5, 11.4, -141.5], [3.6, 10.4, -144.5]] }] }, -70.5, 5.3, -5.5))),
 
   // Level 3. Its idea: ROCKS THAT MOVE. The old moon is its first half; then a rock that carries him on, one that goes sideways, a spring up,
   // and the convoy: a big rock with a Gloopy on board and a little one beside it, all the way to the rocket (or the rail round it).
-  toyCoins({ name: 'Lava Moon', emoji: '🌋', theme: 'lava', start: [0, 0, 2], fallBelow: 60,   // a fall goes all the way to the lava: Hot hot hot! (p04g-mid)
+  // Cycle 6, THE GOO PLUG (B21, D14, D16b): the spring up to flag 2's island (5 m, too high to jump) is plugged with goo (spring field goo: 1; p04d-toys).
+  // HOLD the Super Slurper at it (this level hands it over at its start): SLUUURP, the goo comes off and the spring is a spring again. A new flag stands beside it.
+  dustCoins(toyCoins({ name: 'Lava Moon', emoji: '🌋', theme: 'lava', start: [0, 0, 2], fallBelow: 60,
+    dust: [[4.3, 0, -1.9, 1.1, 4], [-2.4, 7, -82.6, 1.2, 4]],   // a fall goes all the way to the lava: Hot hot hot! (p04g-mid)
     burps: [[9.5, 0, 3], [0, -14.5, 0], [3.2, -25.8, 1], [8, -50, 2], [0, -67, 7], [-4, -93, 7], [0.5, -108.5, 7], [5, -140, 11.5]],   // Burp Bubbles under the gaps: [x, z, the height of the path there]
     tip: 'Hot lava! Ride the moving rocks.',
     plats: [P(0, 0, 0, 5), P(0, 0, -10, 2.5, { move: [0, 0, -6, 4] }), P(0, 0, -23, 3), P(6, 1, -28, 2.5), P(12, 2, -33, 2.5),                                //  0-4
@@ -318,20 +349,21 @@ const LEVELS = [
             ...hoop([-9.5, 1.5, -23], 1.6, 8), ...hoop([20.5, 0.5, -33], 1.5, 8), ...line([-14.5, 8, -78], [-12.5, 8, -82], 6), ...ring([12.4, 9.8, -93], 1.6, 8)],     // hung out over the lava, where only the Super Slurper reaches
     enemies: [E(12, 2, -42, 2.6, 0, 1.6), E(-4, 7, -70, 0, 2.2, 1.6), E(-4, 7, -80, 2.5, 0, 1.4), E(-4, 7, -102, 1.6, 0, 1.2), E(5, 11.5, -131.6, 1.9, 0, 1.1),
               E(2.6, 11.5, -157, 0, 2.6, 1.3), E(7.4, 11.5, -159, 0, 2.6, 1.7)],
-    springs: [S(4, 2, -58.5), S(5, 7, -117.4), S(0, -1.5, 10.4)], checks: [C(12, 2, -40), C(-4, 7, -69), C(-7.2, 7, -81), C(2.6, 7, -116.6), C(7, 11.5, -122)], goal: [5, 11.5, -161],
+    springs: [Object.assign(S(4, 2, -58.5), { goo: 1 }), S(5, 7, -117.4), S(0, -1.5, 10.4)], checks: [C(12, 2, -40), C(6.2, 2, -55.6), C(-4, 7, -69), C(-7.2, 7, -81), C(2.6, 7, -116.6), C(7, 11.5, -122)], goal: [5, 11.5, -161],
     bits: [[19, 3.3, -42], [11.5, 11.3, -112], [0, -0.2, 12]],
     toys: [toy('crate', 3, 0, 1.4, 3), toy('crate', -3.2, 0, 0.6, 3), toy('bell', 14.6, 2, -43.6, 3), toy('crate', -6.4, 7, -71, 3), toy('shroom', 7.4, 7, -114, 1),
       toy('crate', 3, 11.5, -122, 3), toy('crate', 1, 11.5, -160, 3), toy('bell', 9.2, 11.5, -160.4, 3)],
     gifts: [{ toy: 'slurp', at: [0, 0, -1.4] }, { toy: 'bonk', at: [2.4, 0, -1.4] }, { toy: 'bubble', at: [-2.4, 0, -1.6] }], buttons: [{ at: [2.2, 8.2, -82.4], face: [-4, -80] }],
-    toyTips: [{ at: [0, 0, -23], r: 2.8, toy: 'slurp', text: 'Coins over the lava! Look at them and HOLD {TOY}: SLUUURP!' }, { at: [12, 2, -39.6], r: 1.6, toy: 'slurp', text: 'HOLD {TOY} on a Gloopy and tickle him silly!' }],
+    toyTips: [{ at: [4, 2, -57], r: 2.8, toy: 'slurp', text: '{DUSTY} Goo on the spring! HOLD {TOY}' }, { at: [0, 0, -23], r: 2.8, toy: 'slurp', text: 'Coins over the lava! HOLD {TOY} = SLUUURP!' }, { at: [12, 2, -39.6], r: 1.6, toy: 'slurp', text: 'HOLD {TOY} at a Gloopy: tickle, tickle!' }],
     tips: [{ at: [4.6, 0, 0], r: 2, text: 'A BURP BUBBLE! Hop in: it burps you sky high!' }, { at: [-4, 7, -80], r: 3.5, text: 'More rocks to ride! Wait for each one to come.' },
-      { at: [7, 7, -114.6], r: 2.2, text: 'Way up there! {JUMP}, press {BOP} in the air to POUND, then {JUMP} as you land: BIG BOUNCE!', moves: 1 },
+      { at: [7, 7, -114.6], r: 2.2, text: 'Way up there! {JUMP} {BOP} POUND, then {JUMP} = BIG BOUNCE!', moves: 1 },
       { at: [5, 11.5, -123], r: 2.6, text: 'All aboard the rock convoy! Bop the Gloopy who got on first.' }],
-    rails: [{ pts: [[9.4, 8.1, -118], [12.4, 9.7, -124], [14, 11.5, -133], [13.4, 12.7, -142], [10.4, 12.9, -149], [9, 12.6, -152.5]] }] }),
+    rails: [{ pts: [[9.4, 8.1, -118], [12.4, 9.7, -124], [14, 11.5, -133], [13.4, 12.7, -142], [10.4, 12.9, -149], [9, 12.6, -152.5]] }] })),
 
   // Level 4. Its idea: ISLANDS THAT BLINK. The old zone is its first half; then a blinking staircase, a rock that carries him to a blinker,
   // and the long blinking staircase round to the rocket, with a rail as the fast line past it.
-  toyCoins({ name: 'Glitch Zone', emoji: '👾', theme: 'glitch', start: [0, 0, 2], fallBelow: 9,
+  dustCoins(toyCoins({ name: 'Glitch Zone', emoji: '👾', theme: 'glitch', start: [0, 0, 2], fallBelow: 9,
+    dust: [[4.3, 0, -1.9, 1.1, 4], [14.4, 3, -67.4, 1.1, 4]],
     tip: 'Blinky islands! Jump when they are solid.',
     plats: [P(0, 0, 0, 5), P(0, 0, -10, 2.5, { blink: [2.2, 1.2, 0] }), P(0, 0, -17, 2.5, { blink: [2.2, 1.2, 1.7] }), P(0, 0, -24, 3.5),                     //  0-3  flag 1
             B(6, 1, -28, 3, 3, { blink: [2, 1.2, 0] }), B(12, 2, -28, 3, 3, { blink: [2, 1.2, 1.6] }), P(19, 2, -28, 3.5),                                    //  4-6
@@ -355,11 +387,11 @@ const LEVELS = [
     toys: [toy('crate', 3, 0, 1.4, 3), toy('crate', -3.2, 0, 0.6, 3), toy('bell', 21, 2, -29.6, 3), toy('crate', 16, 3, -64, 3), toy('crate', 10.6, 6.2, -90.6, 3),
       toy('shroom', 2.6, 6.2, -112, 1), toy('crate', -14, 10, -145, 3), toy('bell', -6, 10, -145.4, 3)],
     gifts: [{ toy: 'bonk', at: [2.4, 0, -1] }, { toy: 'bubble', at: [-2.4, 0, -1.4] }, { toy: 'slurp', at: [0, 0, 4.4] }], buttons: [{ at: [7, 4.2, -68], face: [13, -65] }],
-    toyTips: [{ at: [10.8, 3, -65.6], r: 1.8, toy: 'bonk', text: 'Tired of blinking? BONK THE BUTTON with {TOY}!' }],
-    tips: [{ at: [13, 3, -65], r: 3, text: 'Blinky stairs! In a pickle? Press {DASH} in the air: AIR DASH!', moves: 1 },
+    toyTips: [{ at: [10.8, 3, -65.6], r: 1.8, toy: 'bonk', text: 'Tired of blinking? {TOY} the BONK BUTTON!' }],
+    tips: [{ at: [13, 3, -65], r: 3, text: 'Blinky stairs! In a pickle? {DASH} in the air!', moves: 1 },
       { at: [13, 6.2, -92], r: 3, text: 'Ride the rock, then hop when the blinky one is solid.' },
       { at: [5, 6.2, -113.5], r: 3, text: 'Stairs that blink... or jump on the rail and GRIND right past!', moves: 1 }],
-    rails: [{ pts: [[5.4, 7.3, -118.4], [4.6, 7.8, -122], [3, 8, -126], [1, 9, -133], [-2.6, 10, -136], [-5.4, 10.6, -139]] }] }),
+    rails: [{ pts: [[5.4, 7.3, -118.4], [4.6, 7.8, -122], [3, 8, -126], [1, 9, -133], [-2.6, 10, -136], [-5.4, 10.6, -139]] }] })),
 
   { name: 'Boss Planet', emoji: '👑', theme: 'boss', start: [0, 0, 11], boss: true,
     tip: 'Here he comes! Watch what he does, then bop his crown!',
@@ -456,14 +488,36 @@ const JUNKYARD = toyCoins(junkShift({ name: 'Rocket Junkyard', emoji: '🔩', th
 { const q = JUNKYARD.start; JUNKYARD.gifts = [{ toy: 'bonk', at: [q[0] + 1.9, q[1], q[2] - 4.2] }, { toy: 'bubble', at: [q[0] - 1.9, q[1], q[2] - 4.2] }, { toy: 'slurp', at: [q[0], q[1], q[2] - 5.2] }]; }
 LEVELS.push(JUNKYARD);
 // A save from before this world existed, with King Gloop already beaten, opens the Junkyard (one wrap; nothing in the save is renamed or removed).
-{ const junkLoad = loadProgress; loadProgress = function () { junkLoad(); try { if (progress.won && progress.unlocked >= 5 && progress.best && progress.best[4] !== undefined && progress.unlocked < LEVELS.length)   /* best[4]: he has finished Boss Planet in THIS game (NEW GAME keeps `won` but clears `best`: B15) */ progress.unlocked = LEVELS.length; } catch (_) {} }; }
+{ const junkLoad = loadProgress; loadProgress = function () { junkLoad(); try { if (progress.won && progress.unlocked >= 5 && progress.best && progress.best[4] !== undefined && progress.unlocked < 6)   /* best[4]: he has finished Boss Planet in THIS game (NEW GAME keeps `won` but clears `best`: B15). 6: the Junkyard, not whatever is last (level 7 opens when the Junkyard is finished) */ progress.unlocked = 6; } catch (_) {} }; }
+// ---------- Level 7: PINCH'S SCRAP HEAP. Junkyard Pinch's fight (LORE: the Rocket Junkyard's boss by name; he "bops on the head"). ----------
+// It goes LAST (saves index levels by number). It is NOT `boss: true`: W.boss is King Gloop. The fight is W.crab (logic p05b-pinch, drawing r08-pinch-draw).
+// New level field: crab: [x, y, z]   the middle of his arena (the arena is the round island there, CRABK.R metres across the half)
+// New save fields: pinch (true once he is a friend: he moves into Moon Base), pinchHp (bops left in a fight left half way; only read while progress.mid has this level)
+const PINCH_LEVEL = toyCoins({ name: "Pinch's Scrap Heap", emoji: '🦀', theme: 'junk', start: [0, 0, 39], fallBelow: 9, sign: "PINCH'S SCRAP HEAP",
+  tip: 'Junkyard Pinch lives at the end of this belt. Bring ALL your toys!',
+  plats: [P(0, 0, 39, 5), B(0, 0, 24, 4, 20, { belt: [0, -3] }), P(0, 0, 0, 14, { arena: 1 })],
+  coins: [...ring([0, 0, 39], 3.2, 6), ...line([0, 1, 31], [0, 1, 18], 6), ...ring([0, 0, 0], 11.5, 14)],
+  enemies: [], springs: [], checks: [C(1.5, 0, 12.3)], goal: null, bits: [], rails: [],
+  toys: [toy('crate', 3.6, 0, 40.5, 3), toy('crate', -3.6, 0, 40.5, 3)],
+  tips: [{ at: [0, 0, 16], r: 3, text: 'Three toys for three tricks: the BONK GLOVE, the BUBBLE BLOOPER, the SUPER SLURPER!' }],
+  crab: [0, 0, 0] });
+{ const q = PINCH_LEVEL.start; PINCH_LEVEL.gifts = [{ toy: 'bonk', at: [q[0] + 1.9, q[1], q[2] - 3.4] }, { toy: 'bubble', at: [q[0] - 1.9, q[1], q[2] - 3.4] }, { toy: 'slurp', at: [q[0], q[1], q[2] - 4.4] }]; }
+LEVELS.push(PINCH_LEVEL);
+// A save from before this level existed, with the Junkyard already flown through, opens it (one wrap; nothing in the save is renamed or removed).
+// loadProgress keeps only the fields it knows: this wrap reads ours back too.
+{ const crabLoad = loadProgress; loadProgress = function () { crabLoad(); try {
+  const s = JSON.parse(localStorage.getItem('roboJump3D') || '{}');
+  if (s && s.pinch) progress.pinch = true;
+  if (s && (s.pinchHp === 0 || s.pinchHp === 1 || s.pinchHp === 2)) progress.pinchHp = s.pinchHp;
+  if (progress.best && progress.best[5] != null && progress.unlocked === 6) progress.unlocked = 7;
+} catch (_) {} }; }
 
 // ---------- MOON BASE, the hub ("a cozy little home on the Moon", LORE): the place he comes home to. Data only; logic in p04f-hub, drawing in r07-hub-draw ----------
 // It has the shape of a level but is NOT in LEVELS (saves index levels by number): newHub() below lends it to newWorld for one call. W.hub === true, W.li === LEVELS.length.
 // North (-z) is straight ahead of where he lands. Six star gates stand round the north side, in the order of LEVELS.
 const HUBR = 21.2;   // how far he can walk or fly from the middle: the crater's rim below, the base's air bubble above (it goes BOING)
 const hubAt = (deg, r) => [Math.sin(deg * Math.PI / 180) * r, 0, -Math.cos(deg * Math.PI / 180) * r];   // degrees clockwise from north
-const HUB_DOORS = [0, 36, 72, 108, -72, -36].map((deg, i) => { const [x, , z] = hubAt(deg, 17); return { i, x, z, nx: -x / 17, nz: -z / 17 }; });   // nx, nz: the way it faces, to the middle of the base
+const HUB_DOORS = [0, 36, 72, 108, -72, -36, -144].map((deg, i) => { const [x, , z] = hubAt(deg, 17); return { i, x, z, nx: -x / 17, nz: -z / 17 }; });   // nx, nz: the way it faces, to the middle of the base
 // Zip's shop. LORE: "Zip the Space Shopkeeper". A thing is bought once and kept for ever: progress.shop = { id: true }. look: worn like the arcade's looks (LOOKS in p02). power: matters in play.
 const SHOP = [
   { id: 'antenna', name: 'STAR ANTENNA', cost: 40, look: 1 },
@@ -481,6 +535,7 @@ const HUB_STANDS = [
 ];
 const HUB_MIRROR = { x: 6.87, z: 8.81, ry: Math.atan2(-0.907, 0.42) };   // the mirror itself, behind the spot where he stands
 const HUB_KING = { x: -8.8, z: -6.4, r: 1.75, h: 3.1 };
+const HUB_PINCH = { x: -11.6, z: -9.6, r: 1.35, h: 1.55 };   // Junkyard Pinch, once he is a friend (progress.pinch): beside the king, between the two west gates
 const HUB_HOUSE = { x: 9, z: 14, r: 3.5 }, HUB_CAMP = { x: 15.2, z: 9.6 };
 const HUB = { name: 'Moon Base', emoji: '🌙', theme: 'moon', hub: true, start: [0, 0, 12], tip: '',
   plats: [P(0, 0, 0, 23.5), P(HUB_HOUSE.x, 3.1, HUB_HOUSE.z, 2.3, { roof: 1 }), P(HUB_SHOP_AT[0], 3.2, HUB_SHOP_AT[1], 2, { stall: 1 }), P(12.4, 1.5, -0.4, 1.5, { rockTop: 1 }), P(14.2, 2.9, -1.0, 1.1, { rockTop: 1 })],
@@ -577,7 +632,9 @@ function step(inp) {
   updateToys(inp);
   updateJunk(inp);   // the Junkyard's machines (p04e-junk)
   updateHub(inp);    // Moon Base, and what he bought there (p04f-hub)
+  updateDusty();     // Dusty at his side, her dust clouds (p04h-dusty)
   updateMid();       // the middle worlds' things: chime crystals, Burp Bubbles and hot lava, the arena that changes (p04g-mid)
+  updateCrab(inp);   // Junkyard Pinch's fight (p05b-pinch)
   if (W.boss) updateBoss();
   // the goal rocket
   const g = W.goal;
@@ -821,7 +878,7 @@ function grindRail(pl, inp) {
 const bitHad = (li, i) => !!(progress.bits && Array.isArray(progress.bits[li]) && progress.bits[li][i]);
 const bitsGot = () => W.bits ? W.bits.filter(b => b.got).length : 0;
 const CHEERS = ['Beep boop! Go Robo, go!', 'Beep beep! Nice jumping!', 'Boing boing! So bouncy!', 'Beep boop! You found us!', 'Wheee! Do a spin!', 'Beep beep! Keep hopping!', 'Beep boop! Hi Robo!', 'Ting! You are super fast!', 'Beep boop! Almost there!'];
-function tipWords(s) { return s.replace(/\{JUMP\}/g, JUMPWORD).replace(/\{BOP\}/g, touchUI ? 'BOP' : 'X').replace(/\{DASH\}/g, typeof DASHWORD !== 'undefined' ? DASHWORD : 'SHIFT').replace(/\{TOY\}/g, typeof TOYWORD !== 'undefined' ? TOYWORD : 'F'); }
+function tipWords(s) { const w = k => '\u2063' + k + '\u2063'; return s.replace(/\{JUMP\}/g, w(JUMPWORD)).replace(/\{BOP\}/g, w(touchUI ? 'BOP' : 'X')).replace(/\{DASH\}/g, w(typeof DASHWORD !== 'undefined' ? DASHWORD : 'SHIFT')).replace(/\{TOY\}/g, w(typeof TOYWORD !== 'undefined' ? TOYWORD : 'F')); }   // the words for the buttons, each between two invisible marks (U+2063) so the tip pill can draw the button instead (showTip, p12)
 function initThings() {   // from newWorld, before the islands are first placed
   const L = W.L, real = LEVELS[W.li] === L;
   W.bits = (L.bits || []).map((b, i) => ({ i, x: b[0], y: b[1], z: b[2], got: real && bitHad(W.li, i) }));
@@ -933,6 +990,7 @@ function initToys() {   // from newWorld
   W.gifts = (L.gifts || []).map(g => ({ toy: g.toy, x: g.at[0], y: g.at[1], z: g.at[2], got: hasToy(g.toy), t: 9 }));
   W.buttons = (L.buttons || []).map((b, i) => ({ i, x: b.at[0], y: b.at[1], z: b.at[2], face: Math.atan2(b.face[0] - b.at[0], b.face[1] - b.at[2]), on: false, t: 9 }));
   W.toyTips = (L.toyTips || []).map(t => Object.assign({ seen: false }, t));
+  for (const s of W.springs) if (s.goo) { s.goo = 1; s.gy = s.y; s.y = -200; }   // a GOO PLUG sits on this spring: it waits far below (so nothing bounces) until the Slurper has it off (updateSlurp)
 }
 function pressButton(b, quick) {   // quick: already bonked before he left the level half way
   if (b.on) return; b.on = true; b.t = quick ? 9 : 0;
@@ -1054,6 +1112,10 @@ function updateSlurp(pl) {
   }
   for (const b of K.bubbles) if (!b.e && inCone(b.x, b.y, b.z, reach)) { const dx = pl.x + fx * 2.2 - b.x, dz = pl.z + fz * 2.2 - b.z, d = Math.hypot(dx, dz); if (d > 0.4) { b.vx += dx / d * 30 * DT; b.vz += dz / d * 30 * DT; } }   // a bubble drifts back to just in front of him
   if (W.boss) mopGoo(pl.x + fx * 3, pl.z + fz * 3, 3);
+  for (const g of W.springs) if (g.goo > 0) {   // a goo plug: a wide, forgiving cone; it comes off in under a second and stays off
+    const dx = g.x - pl.x, dz = g.z - pl.z, h = Math.hypot(dx, dz);
+    if (h < reach && Math.abs(g.gy - pl.y) < 3 && (h < 1.5 || (dx * fx + dz * fz) / h > 0.55)) { if (g.goo === 1) emit('slurpGrab', g); g.goo -= DT / 0.8; g.pull = 0.2; if (g.goo <= 0) { g.goo = 0; g.y = g.gy; toyUsed('slurp', 3); spawnBolts(g.x, g.gy + 0.6, g.z, 6); emit('gooOff', g); } }
+  }
 }
 
 function updateToys(inp) {   // once a step, from step(), last of the things
@@ -1176,6 +1238,7 @@ function initHub() {   // from newHub
   for (const d of H.doors) if (d.real && !d.open) H.fanfare.push(d); H.fanT = 1.3;
   H.stands = HUB_STANDS.map(s => Object.assign({ hop: 0 }, s));
   H.king = progress.won ? Object.assign({ y: 0, state: 'sleep', t: 0, sq: 0, bops: 0, burp: 0, face: 0.9 }, HUB_KING) : null;
+  H.pinch = progress.pinch ? Object.assign({ state: 'idle', t: 0, sq: 0, bops: 0, dance: 0, face: 0.9, ox: 0 }, HUB_PINCH) : null;
   H.dusty = { x: 2.9, z: 5.2, hx: 2.9, hz: 5.2, a: 0, face: 0, swish: 0 };
   // the little robots who live here: two at first, one more for every world he has been through
   const n = Math.min(8, 2 + Object.keys(progress.best || {}).filter(k => progress.best[k] != null).length), rnd = i => { const q = Math.sin(i * 127.1 + 3) * 43758.5; return q - Math.floor(q); };
@@ -1264,7 +1327,7 @@ function updateHub(inp) {   // once a step, from step(), last
     const dx = b.tx - b.x, dz = b.tz - b.z, l = Math.hypot(dx, dz); b.gt += DT;
     if (l < 0.3 || b.gt > 7) { b.go = 0; b.wait = 1.5 + 2.5 * Math.abs(Math.sin(b.seed * 5)); continue; }
     b.face = Math.atan2(dx, dz); b.x += dx / l * 1.3 * DT; b.z += dz / l * 1.3 * DT;
-    for (const s of [...H.solids, ...(H.king ? [H.king] : [])]) hubSolid(b, s.x, s.z, s.r + 0.5);
+    for (const s of [...H.solids, ...(H.king ? [H.king] : []), ...(H.pinch ? [H.pinch] : [])]) hubSolid(b, s.x, s.z, s.r + 0.5);
   }
   // King Gloop, at home: asleep till Robo comes; bop his head and he giggles; every third bop brings up a burp
   const K = H.king;
@@ -1282,6 +1345,21 @@ function updateHub(inp) {   // once a step, from step(), last
     if (pl.spin > SPIN_TIME - DT * 1.5 && q < K.r + 1.7 && pl.y < 2) { K.sq = Math.max(K.sq, 0.6); emit('kingTickle', K); }
     if (K.burp > 0 && (K.burp -= DT) <= 0) { K.burp = 0; K.burped = 2.6; for (const b of H.bots) b.hop = 1; if (pl.ground) { pl.vy = 7; pl.ground = null; pl.coyote = 0; } emit('kingBurp', K); }
     if (K.burped > 0 && (K.burped -= DT) <= 0) emit('kingSorry', K);
+  }
+  // Junkyard Pinch, at home: he snips hello when Robo comes by; bop his shell and he goes SNIP SNAP; every third bop he does the CRAB DANCE, and the robots join in
+  const Q = H.pinch;
+  if (Q) {
+    Q.t += DT; Q.sq = Math.max(0, Q.sq - DT * 1.8); const q = Math.hypot(pl.x - Q.x - Q.ox, pl.z - Q.z);
+    if (Q.state === 'idle' && q < 5) { Q.state = 'hello'; Q.t = 0; emit('pinchHi', Q); }
+    if (Q.state === 'hello' && q > 11 && Q.t > 5 && Q.dance <= 0) Q.state = 'idle';
+    if (q < 14 && Q.dance <= 0) { let a = Math.atan2(pl.x - Q.x, pl.z - Q.z) - Q.face; a = Math.atan2(Math.sin(a), Math.cos(a)); Q.face += a * DT * 4; }
+    if (Q.dance > 0) { Q.dance -= DT; Q.ox = Math.sin((2.6 - Q.dance) * 7) * 0.9 * Math.min(1, Q.dance * 2); for (const b of H.bots) if (b.hop <= 0) b.hop = 1; } else Q.ox = 0;
+    const top = Q.h * (1 - Q.sq * 0.3);
+    if (pl.vy <= 0 && !pl.ground && !pl.grind && q < Q.r + 0.3 && pl.y < top + 0.1 && pl.y > top - 1.0) {
+      pl.vy = pl.pound ? 16 : 13; stopMoves(pl); refillAir(pl); pl.pound = pl.jumping = false; pl.coyote = 0; pl.buffer = 0; pl.squash = 1.35; Q.sq = 1; Q.bops++;
+      if (Q.state === 'idle') { Q.state = 'hello'; Q.t = 0; }
+      if (Q.bops % 3 === 0) Q.dance = 2.6; emit('pinchBop', Q);
+    } else if (pl.y < top - 0.5) hubSolid(pl, Q.x + Q.ox, Q.z, Q.r + 0.3);
   }
   // crates come back, so there is always something to pop
   for (const t of W.toys) if (t.k === 'crate' && t.open) { t.back = (t.back || 0) + DT; if (t.back > HK.REPOP && Math.hypot(pl.x - t.x, pl.z - t.z) > 3) { t.back = 0; t.open = false; emit('hubCrate', t); } }
@@ -1354,6 +1432,325 @@ function updateMid() {   // once a step, from step(), after updateJunk
       if (was) emit('arena', want);
     }
   }
+}
+// ---------- JUNKYARD PINCH: a fight in three phases, one per BONK, each one answered by a TOY, that ends in friendship (logic only; drawn in r08-pinch-draw) ----------
+// LORE: Rocket Junkyard's boss, "bops on the head"; "snip snap means hello in crab". Every attack has a "!" first. Robo is never hurt: a bump is a bounce and a blink.
+//   wait      he is under his scrap heap until Robo steps onto the arena
+//   phase 1   CAN TOSS: he scuttles, winds up ("!", a red ring and a dotted arc show where), lobs a can. Three cans.
+//             TOY: BONK a can with the glove and it flies back at him (wherever the glove pointed: that is the toy's effect, D16a) → DIZZY.   No toy: after three cans he is puffed out → TIRED.
+//   phase 2   CLAW HAT: both claws shut over his head (a jump on it goes CLANG). He charges SIDEWAYS down a shown lane, twice, then peeks about.
+//             TOY: a bubble from the Blooper carries one claw up, he dangles giggling → DIZZY.               No toy: after the peek he lifts his claws to look for Robo → TIRED.
+//   phase 3   MAGNET HAT: junk sticks all over him (a shield: touching it is a bump). He comes after Robo and CLANKs: a ring to jump over.
+//             TOY: HOLD the Slurper at him and the junk comes off piece by piece (a bolt each) → DIZZY.       No toy: every CLANK shakes two pieces off; when none are left → TIRED.
+//   DIZZY / TIRED: he is flat. Jump on his head: BONK. After the third he is sorry (he only wanted somebody to snip-snap hello to), he is a friend, the rocket comes.
+// Missed two tired spells in a row? He slows down and stays tired longer (crabEasy, like bossEasy: D9). The phase comes from bops left, and bops left are saved
+// (progress.pinchHp, read only while this level waits in progress.mid), so a fall or a reload comes back in the same phase.
+// The arena is the round island at the world's middle (level field crab: [0, 0, 0]).
+const CRABK = { R: 14, BR: 2.5, H: 3.3, FLAT: 1.6, ENTER: 2.4, DIZZY: 6.5, TIRED: 4.4, HIT: 2.1, SORRY: 6.5,
+  WIND: 1.0, CAN_T: 1.4, CAN_LIFE: 7, CAN_R: 1.25, AIM: 1.2, DASH_V: 10, PEEK: 3.2,
+  SHIELD: 8, SHIELD_R: 3.8, SLURP: 0.26, CHASE: 2.6, CHASE_V: 1.6, WAVE_V: 6.5 };
+function newCrab(hp) {
+  return { x: 0, z: -4, y: -4.5, hp, maxHp: 3, state: 'wait', t: 0, i: 0, miss: 0, face: 0, h: CRABK.H, tx: 0, tz: 0, fx: 0, fz: -4, dx: 0, dz: 1, lane: 0, jt: 1,
+           cans: [], waves: [], shield: 0, suck: 0, guard: false, claw: 0, used: {}, seen: [], friendT: 0, clangT: 0, pounded: false };
+}
+function crabInit() {   // made the first time it is asked for (after resumeMid, so a fight left half way is known)
+  if (W.crab !== undefined) return W.crab;
+  if (!W.L.crab) return (W.crab = null);
+  const waits = LEVELS[W.li] === W.L && !!midOf(W.li), hp = waits && progress.pinchHp >= 0 && progress.pinchHp <= 2 ? progress.pinchHp : 3;
+  if (hp === 3) delete progress.pinchHp;
+  return (W.crab = newCrab(hp));
+}
+const crabPhase = c => Math.max(1, Math.min(3, c.maxHp - c.hp + 1));
+const crabEasy = c => (c.miss >= 2 ? 0.75 : 1);
+const crabOpen = c => c.state === 'dizzy' || c.state === 'tired';
+function crabSay(state, t) { const c = W.crab; c.state = state; c.t = t; emit('crab', state); }
+function crabBump(pl, fromX, fromZ, push) {   // a bump never throws him off the arena: only as far as there is room (as hurt() does on King Gloop's)
+  if (pl.inv > 0) return;
+  let dx = pl.x - fromX, dz = pl.z - fromZ; const l = Math.hypot(dx, dz) || 1; dx /= l; dz /= l;
+  const R = CRABK.R - 1.5, dot = pl.x * dx + pl.z * dz, room = -dot + Math.sqrt(Math.max(0, dot * dot + R * R - pl.x * pl.x - pl.z * pl.z));
+  hurt(pl, fromX, fromZ, Math.max(0, Math.min(push, room / 0.42)));
+}
+function crabDizzy(toy) {   // a toy did it
+  const c = W.crab; if (c.state === 'hit' || c.state === 'dizzy' || c.state === 'sorry' || c.state === 'friend' || c.state === 'wait' || c.state === 'enter') return;
+  c.used[toy] = (c.used[toy] || 0) + 1; c.waves.length = 0; crabSay('dizzy', CRABK.DIZZY);
+}
+function crabNext() {   // the next move of this phase's pattern, or he is tired
+  const c = W.crab, pl = W.player, ph = crabPhase(c), ez = crabEasy(c);
+  if (!c.seen.includes(ph)) { c.seen.push(ph); c.i = 0; emit('crabPhase', ph); if (ph === 3) { c.shield = CRABK.SHIELD; crabSay('magnet', 1.8); return; } }
+  if (ph === 1) {
+    if (c.i >= 3) { c.i = 0; crabSay('tired', CRABK.TIRED / ez); return; }
+    c.i++; const q = Math.hypot(pl.x, pl.z), ux = q > 1 ? -pl.x / q : 0, uz = q > 1 ? -pl.z / q : -1, a = (c.i - 2) * 0.5, ca = Math.cos(a), sa = Math.sin(a);   // across the arena from Robo, a step to one side each time
+    c.tx = (ux * ca - uz * sa) * 5.5; c.tz = (ux * sa + uz * ca) * 5.5; crabSay('scuttle', 1.1);
+  } else if (ph === 2) {
+    if (c.i >= 3) { c.i = 0; crabSay('tired', CRABK.TIRED / ez); return; }
+    if (c.i++ < 2) {
+      let dx = pl.x - c.x, dz = pl.z - c.z; if (Math.hypot(dx, dz) < 0.5) { dx = -c.x; dz = -c.z; } const l = Math.hypot(dx, dz) || 1; c.dx = dx / l || 1; c.dz = dz / l;
+      c.fx = c.x; c.fz = c.z; c.lane = bossRoom(c.x, c.z, c.dx, c.dz, CRABK.R - CRABK.BR - 1.5); c.tx = c.x + c.dx * c.lane; c.tz = c.z + c.dz * c.lane;
+      c.face = Math.atan2(c.dx, c.dz) + Math.PI / 2;   // crabs go sideways
+      crabSay('aim', CRABK.AIM / ez);
+    } else crabSay('peek', CRABK.PEEK);
+  } else {
+    if (c.shield <= 0) { crabSay('tired', CRABK.TIRED / ez); return; }
+    crabSay('chase', CRABK.CHASE);
+  }
+}
+function updateCrab(inp) {   // once a step, from step()
+  const c = crabInit(); if (!c) return;
+  const pl = W.player, ph = crabPhase(c), ez = crabEasy(c), K = W.kit;
+  let friend = c.state === 'friend' || c.state === 'sorry';
+  c.t -= DT; c.clangT = Math.max(0, c.clangT - DT);
+  c.h += ((crabOpen(c) || c.state === 'hit' ? CRABK.FLAT : friend ? 1.6 : CRABK.H) - c.h) * 0.15;
+  if (!friend && c.state !== 'dash' && c.state !== 'aim' && c.state !== 'wait') c.face = Math.atan2(pl.x - c.x, pl.z - c.z);
+  c.guard = ph === 2 && !crabOpen(c) && c.state !== 'hit' && !friend && c.state !== 'wait' && c.state !== 'enter' && (c.state !== 'wake' || c.seen.includes(2));
+  if (c.state === 'dizzy' && c.claw > 0) c.claw += DT; else if (c.state !== 'hit') c.claw = 0;
+  switch (c.state) {
+    case 'wait':
+      if (Math.hypot(pl.x, pl.z) < CRABK.R - 0.8 && pl.y > -1 && pl.y < 4) {
+        const f = W.checks[0]; if (f && !f.hit) { f.hit = true; W.check = f; emit('check', f); }   // the arena's flag is his from here on, even if he ran past it: a fall comes back to the fight (rule 7)
+        if (c.hp <= 0) { c.y = 0; c.x = 0; c.z = -4; crabSay('sorry', 2.5); } else { crabSay('enter', CRABK.ENTER); emit('crabEnter', c); }
+      }
+      break;
+    case 'enter': c.y += (0 - c.y) * 0.12; if (c.t <= 0) { c.y = 0; crabNext(); } break;
+    case 'wake': case 'pause': if (c.t <= 0) crabNext(); break;
+    case 'scuttle': {
+      const dx = c.tx - c.x, dz = c.tz - c.z, l = Math.hypot(dx, dz), m = Math.min(l, 7 * DT); if (l > 0.01) { c.x += dx / l * m; c.z += dz / l * m; }
+      if (c.t <= 0) {
+        let tx = pl.x, tz = pl.z; const q = Math.hypot(tx, tz), max = CRABK.R - 1.6; if (q > max) { tx *= max / q; tz *= max / q; }
+        c.tx = tx; c.tz = tz; crabSay('wind', CRABK.WIND / ez);
+      }
+      break;
+    }
+    case 'wind':
+      if (c.t <= 0) { c.cans.push({ x: c.x, y: 3.2, z: c.z, fx: c.x, fz: c.z, fy: 3.2, tx: c.tx, tz: c.tz, t: 0, T: CRABK.CAN_T / ez, state: 'fly', spin: 0 }); if (c.cans.length > 4) c.cans.shift(); emit('crabToss', c); crabSay('pause', 0.9); }
+      break;
+    case 'aim': if (c.t <= 0) { crabSay('dash', c.lane / (CRABK.DASH_V * ez)); c.jt = Math.max(0.01, c.t); emit('crabCharge', c); } break;
+    case 'dash': {
+      const f = 1 - Math.max(0, c.t) / c.jt; c.x = c.fx + (c.tx - c.fx) * f; c.z = c.fz + (c.tz - c.fz) * f;
+      if (c.t <= 0) { emit('crabStop', c); crabSay('pause', 0.8); }
+      break;
+    }
+    case 'peek': if (c.t <= 0) { c.i = 3; crabNext(); } break;
+    case 'magnet': if (c.t <= 0) crabNext(); break;
+    case 'chase': {
+      const dx = pl.x - c.x, dz = pl.z - c.z, l = Math.hypot(dx, dz); if (l > 2.6) { c.x += dx / l * CRABK.CHASE_V * ez * DT; c.z += dz / l * CRABK.CHASE_V * ez * DT; }
+      if (c.t <= 0) crabSay('wind3', 0.9 / ez);
+      break;
+    }
+    case 'wind3':
+      if (c.t <= 0) { c.waves.push({ x: c.x, z: c.z, r: CRABK.BR, speed: CRABK.WAVE_V * ez }); c.shield = Math.max(0, c.shield - (c.miss >= 2 ? 3 : 2)); emit('crabClank', c); crabSay('pause', 1.0); }
+      break;
+    case 'tired': case 'dizzy':
+      if (c.t <= 0) {
+        c.miss++; if (c.miss === 2) emit('crabEasy'); c.i = 0;
+        if (ph === 3) { c.shield = c.miss >= 2 ? 6 : CRABK.SHIELD; crabSay('magnet', 1.4); } else crabSay('wake', 1.0);
+      }
+      break;
+    case 'hit':
+      if (c.t <= 0) { if (c.hp <= 0) crabSay('sorry', CRABK.SORRY); else { c.i = 0; crabSay('wake', 1.1); } }
+      break;
+    case 'sorry': case 'friend': {   // he comes over, says sorry, and stays at Robo's side; the rocket comes
+      if (c.state === 'sorry') { if (c.t <= 0) crabSay('friend', 0); } else c.friendT += DT;
+      const gx = pl.x + Math.cos(pl.face) * 3.4 - c.x, gz = pl.z - Math.sin(pl.face) * 3.4 - c.z, g = Math.hypot(gx, gz) || 1;
+      if (g > 0.3) { const v = Math.min(c.state === 'sorry' ? 4 : 8, g * 3) * DT; c.x += gx / g * v; c.z += gz / g * v; }
+      const r = Math.hypot(c.x, c.z); if (r > CRABK.R - 1.5) { c.x *= (CRABK.R - 1.5) / r; c.z *= (CRABK.R - 1.5) / r; }
+      c.face = Math.atan2(pl.x - c.x, pl.z - c.z);
+      if (c.friendT > 1.5 && !W.goal) {
+        const q = Math.hypot(pl.x, pl.z), ux = q > 0.5 ? -pl.x / q : 1, uz = q > 0.5 ? -pl.z / q : 0;
+        W.goal = { x: pl.x + ux * 5, y: 0, z: pl.z + uz * 5 }; emit('crabRocket');
+      }
+      break;
+    }
+  }
+  friend = c.state === 'friend' || c.state === 'sorry';
+  const d = Math.hypot(pl.x - c.x, pl.z - c.z), live = !friend && c.state !== 'wait';
+  // his cans: they fly along the shown arc, rest a while, and a BONK sends one back at him
+  for (let i = c.cans.length - 1; i >= 0; i--) {
+    const k = c.cans[i]; k.t += DT; k.spin += DT * (k.state === 'rest' ? 0 : 9);
+    if (k.state === 'fly') {
+      const f = Math.min(1, k.t / k.T); k.x = k.fx + (k.tx - k.fx) * f; k.z = k.fz + (k.tz - k.fz) * f; k.y = 3.2 * (1 - f) + Math.sin(f * Math.PI) * 5 + 0.45 * f;
+      if (f >= 1) { k.state = 'rest'; k.t = 0; k.y = 0.45; emit('crabCan', k); if (Math.hypot(pl.x - k.x, pl.z - k.z) < CRABK.CAN_R && pl.y < 1.4) crabBump(pl, k.x, k.z, 5); }
+    } else if (k.state === 'rest') { if (k.t > CRABK.CAN_LIFE || !live) { c.cans.splice(i, 1); emit('crabCanPop', k); } }
+    else {
+      const f = Math.min(1, k.t / k.T); k.x = k.fx + (c.x - k.fx) * f; k.z = k.fz + (c.z - k.fz) * f; k.y = k.fy + (c.h * 0.75 - k.fy) * f + Math.sin(f * Math.PI) * 1.2;
+      if (f >= 1) { c.cans.splice(i, 1); emit('crabCanHit', k); crabDizzy('bonk'); }
+    }
+  }
+  const g = K && K.glove;
+  if (g && live) {
+    const r = TOYS.bonk.r[toySize('bonk')];
+    for (const k of c.cans) if (k.state !== 'back' && Math.hypot(k.x - g.x, k.z - g.z) < r + 0.75 && Math.abs(k.y - g.y) < 1.9) {
+      k.state = 'back'; k.t = 0; k.T = 0.5; k.fx = k.x; k.fz = k.z; k.fy = k.y; g.dir = -1; g.hold = TK.HOLD; toyUsed('bonk'); emit('crabBonk', k);
+    }
+    if (g.dir > 0 && !crabOpen(c) && c.state !== 'hit' && g.y < c.y + c.h && Math.hypot(c.x - g.x, c.z - g.z) < CRABK.BR + r * 0.4) { g.dir = -1; emit('crabNope', 'bonk'); }   // his shell is too hard: bonk a CAN at him
+  }
+  // a bubble: in phase 2 it carries a claw off his head
+  if (K && live) for (const b of [...K.bubbles]) if (!b.e && Math.hypot(b.x - c.x, b.z - c.z) < CRABK.BR + b.r * 0.7 && b.y < c.y + c.h + 1.2) {
+    popBubble(b);
+    if (c.guard && c.state !== 'dash') { c.claw = 0.001; toyUsed('bubble'); emit('crabBubble', c); crabDizzy('bubble'); } else if (c.state !== 'hit' && !crabOpen(c)) emit('crabNope', 'bubble');
+  }
+  // the Slurper: the junk on him comes off, piece by piece
+  if (K && K.slurping && c.shield > 0 && live) {
+    const fx = Math.sin(pl.face), fz = Math.cos(pl.face), reach = TOYS.slurp.reach[toySize('slurp')] + CRABK.BR;
+    if (d < reach && ((c.x - pl.x) * fx + (c.z - pl.z) * fz) / (d || 1) > 0.6) {
+      c.suck += DT;
+      if (c.suck >= CRABK.SLURP) {
+        c.suck = 0; c.shield--; toyUsed('slurp'); c.used.slurp = (c.used.slurp || 0) + 1; spawnBolts(c.x + (pl.x - c.x) / (d || 1) * CRABK.BR, 1.6, c.z + (pl.z - c.z) / (d || 1) * CRABK.BR, 1); emit('crabSlurp', c);
+        if (c.shield <= 0) { c.used.slurp--; crabDizzy('slurp'); }
+      }
+    }
+  } else c.suck = 0;
+  // the junk stuck to him: a bump
+  if (live && c.shield > 0 && !crabOpen(c) && c.state !== 'hit' && d < CRABK.SHIELD_R + ROBO_R && pl.y < 2.3) crabBump(pl, c.x, c.z, 6);
+  // jumping on his head, or running into him
+  if (live && c.state !== 'enter' && d < CRABK.BR + ROBO_R) {
+    const top = c.y + c.h;
+    if (pl.vy <= 0 && pl.prevY >= top - 0.35 && pl.y <= top + 0.3) {
+      if (crabOpen(c)) {   // BONK!
+        c.hp--; c.miss = 0; c.pounded = !!(pl.pound || pl.slam > 0); c.cans.length = 0; c.waves.length = 0; c.shield = 0; crabSay('hit', CRABK.HIT);
+        pl.vy = 15; pl.ground = null; pl.pound = false; pl.jumping = false; stopMoves(pl); refillAir(pl);
+        pl.vx = (pl.x - c.x) / (d || 1) * 5; pl.vz = (pl.z - c.z) / (d || 1) * 5;
+        progress.pinchHp = c.hp; if (c.hp <= 0) progress.pinch = true;
+        saveMid(); saveProgress(); emit('crabHit', c.hp);
+      } else if (c.state !== 'hit') { pl.vy = 10; pl.pound = false; stopMoves(pl); refillAir(pl); pl.y = top; if (c.clangT <= 0) { c.clangT = 1.2; emit('crabClang', c); } }
+    } else if (pl.y < top - 0.3 && pl.y + ROBO_H > c.y) {
+      const ux = (pl.x - c.x) / (d || 1), uz = (pl.z - c.z) / (d || 1);
+      pl.x = c.x + ux * (CRABK.BR + ROBO_R + 0.05); pl.z = c.z + uz * (CRABK.BR + ROBO_R + 0.05);
+      if (c.state === 'dash') { const s = (pl.x - c.x) * c.dz - (pl.z - c.z) * c.dx >= 0 ? 1 : -1; crabBump(pl, pl.x - c.dz * s, pl.z + c.dx * s, 7); }   // out of his lane, sideways
+    }
+  }
+  // CLANK rings: jump over them
+  for (let i = c.waves.length - 1; i >= 0; i--) {
+    const w = c.waves[i]; w.r += w.speed * DT;
+    if (w.r > CRABK.R + 1) { c.waves.splice(i, 1); continue; }
+    if (pl.y < 0.45 && Math.abs(Math.hypot(pl.x - w.x, pl.z - w.z) - w.r) < 0.5) crabBump(pl, w.x, w.z, 5);
+  }
+}
+// ---------- DUSTY at his side, and her DUST CLOUDS (logic only; drawn in r09-dusty-draw) ----------
+// LORE: "Robo's very first friend", "a tiny cleaning robot, with a fluffy pink duster on her head"; "I have WHEELS, and a little HOP... and if I spin my
+// duster, I can float like a helicopter!"; she sweeps dust clouds; "Friends help friends. That's the Game Factory rule!"
+// She is in every world but Moon Base (there she keeps her spot: W.hubs.dusty, p04f). W.dusty is made the first time it is asked for (initDusty), so a
+// level needs nothing to have her. She is NOT solid, never touches Robo, his keys or the camera (rule 6): she rolls after him, hops small steps, spins
+// her duster and helicopters over gaps and up to wherever he lands, peers over the edge when he falls and is at the flag before he is back.
+// Her hint is offered, never forced: after DS.STUCK seconds without getting further, or two falls from the same island, she rolls to the rim that
+// leads on and a "?" stands over her; only if he walks up to her (from more than 2.2 m to within DS.ASK) does she say it (event dustyHint: a picture prompt). D16b.
+// Level field: dust: [[x, y, z, r, coins]]  a fluffy dust cloud; when he comes near she zooms in and sweeps it away, and its coins and bolts burst out.
+//   Wrap the level in dustCoins(...) (like toyCoins): it adds the cloud's coins to L.coins.
+// Events: dustySees (a cloud), dustSwept, dustyCheer, dustyGasp, dustyHintUp (the "?" appears), dustyHint (he came to ask), dustyPop (she caught up in a puff).
+const DS = { GAP: 1.9, FAR: 2.3, ROLL: 8.5, HELI: 14, STEP: 0.7, STUCK: 28, SWEEP: 0.9, SEE: 3.4, ASK: 1.7, LOST: 26 };
+function dustCoins(L) {
+  L.dustCoins = (L.dust || []).map(d => { const l = [], n = d[4] || 0; for (let i = 0; i < n; i++) { const a = i / n * 6.283 + 0.4; l.push(L.coins.length); L.coins.push([d[0] + Math.cos(a) * d[3] * 0.6, d[1] + 0.9, d[2] + Math.sin(a) * d[3] * 0.6]); } return l; });
+  return L;
+}
+function dustyUnder(x, z, y) { let b = null; for (const p of W.plats) if (p.on && p.cy <= y + DS.STEP && inside(p, x, z, 0.1) && (!b || p.cy > b.cy)) b = p; return b; }   // the island under a point (the highest one she could stand on)
+function dustyBeside(c) {   // a spot beside a flag (or the start), toward the middle of its island
+  const p = dustyUnder(c.x, c.z, c.y + 0.3); let ux = 1, uz = 0.4;
+  if (p) { const dx = p.cx - c.x, dz = p.cz - c.z, d = Math.hypot(dx, dz); if (d > 0.5) { ux = dx / d; uz = dz / d; } }
+  return { x: c.x + ux * 1.3 - uz * 0.9, y: p ? p.cy : c.y, z: c.z + uz * 1.3 + ux * 0.9 };
+}
+function initDusty() {
+  if (W.dusty) return W.dusty;
+  const L = W.L, on = !W.hub && !!(W.plats && W.plats.length);
+  const D = W.dusty = { on, x: 0, y: 0, z: 0, face: Math.PI, state: 'roll', fly: false, hop: 0, cheer: 0, gasp: 0, swish: 0, speed: 0, falls: W.falls, alive: -1, safeY: 0, cur: 0, best: 0, stuckT: 0, fallAt: -1, fallN: 0,
+    hint: null, hints: 0, peer: false, sweep: null, swept: 0, idle: 0, fuss: null, clouds: [], pay: [], bossHp: -1, main: null };
+  if (!on) return D;
+  const s = dustyBeside(W.check); D.x = s.x; D.y = s.y; D.z = s.z; D.safeY = W.player.y;
+  D.clouds = (L.dust || []).map((d, i) => ({ i, x: d[0], y: d[1], z: d[2], r: d[3], coins: (L.dustCoins || [])[i] || [], gone: false, k: 1, t: 0 }));
+  for (const c of D.clouds) {
+    if (c.coins.length && c.coins.every(i => W.coins[i] && W.coins[i].got)) { c.gone = true; c.k = 0; }   // swept before he left the level half way
+    else for (const i of c.coins) { const q = W.coins[i]; if (q && !q.got) { q.hy = q.y; q.y = -999; } }   // its coins wait inside it
+  }
+  return D;
+}
+function dustyHintFor(D) {   // what leads on from the furthest island he has stood on, and what kind of step it is
+  const cur = D.main[D.best], next = D.main[D.best + 1]; if (!cur || !next) return null;
+  let dx = next.cx - cur.cx, dz = next.cz - cur.cz; const d = Math.hypot(dx, dz) || 1, r = cur.r || Math.min(cur.w, cur.d) / 2, nr = next.r || Math.min(next.w, next.d) / 2; dx /= d; dz /= d;
+  const h = { x: cur.cx + dx * Math.max(0, r - 1), z: cur.cz + dz * Math.max(0, r - 1), y: cur.cy, nx: next.cx, ny: next.cy, nz: next.cz, kind: 'jump', told: false };
+  const plug = W.springs.find(s => s.goo > 0 && Math.abs(s.gy - cur.cy) < 0.6 && inside(cur, s.x, s.z)), spring = W.springs.find(s => !s.goo && Math.abs(s.y - cur.cy) < 0.6 && inside(cur, s.x, s.z));
+  if (next.cy - cur.cy > 2.2 && plug) { h.kind = 'slurp'; h.x = plug.x + (cur.cx - plug.x) * 0.45; h.z = plug.z + (cur.cz - plug.z) * 0.45; h.nx = plug.x; h.nz = plug.z; h.ny = plug.gy; }
+  else if (next.need === 'bubble') h.kind = 'bubble';
+  else if (next.cy - cur.cy > 2.2 && spring) { h.kind = 'spring'; h.x = spring.x + (cur.cx - spring.x) * 0.4; h.z = spring.z + (cur.cz - spring.z) * 0.4; h.nx = spring.x; h.nz = spring.z; h.ny = spring.y; }
+  else if (next.move || next.orbit || next.blink || next.swing || next.carry || cur.move || cur.orbit) h.kind = 'wait';
+  else if (d - r - nr > 4.5) h.kind = 'hover';
+  return h;
+}
+function updateDusty() {   // once a step, from step()
+  const D = initDusty(); if (!D.on) return;
+  const pl = W.player, crab = W.crab && (typeof W.crab.x !== 'number' || typeof W.crab.z !== 'number' || Math.hypot(W.crab.x - pl.x, W.crab.z - pl.z) < 24) ? W.crab : null, boss = W.boss || crab || null, gnd = pl.ground && typeof pl.ground === 'object' ? pl.ground : null;   // W.crab: the other lane's boss (Junkyard Pinch). Near him she flies along high and out of the way, and offers no hint
+  for (const k of ['hop', 'cheer', 'gasp', 'swish']) D[k] = Math.max(0, D[k] - DT);
+  // she cheers a bop (and a bop on a boss's crown)
+  let alive = 0; for (const e of W.enemies) if (e.alive) alive++;
+  if (D.alive >= 0 && alive < D.alive) { D.cheer = 0.9; emit('dustyCheer', D); } D.alive = alive;
+  if (W.boss) { if (D.bossHp >= 0 && W.boss.hp < D.bossHp) { D.cheer = 1.6; emit('dustyCheer', D); } D.bossHp = W.boss.hp; }
+  // how far he has got; is he stuck?
+  const main = D.main || (D.main = W.plats.filter(p => !p.opt));
+  if (gnd) { const i = main.indexOf(gnd); if (i >= 0) D.cur = i; D.safeY = pl.y; D.peer = false; }
+  if (D.cur > D.best) { D.best = D.cur; D.stuckT = 0; D.fallN = 0; D.hint = null; } else if (!boss && !W.done) D.stuckT += DT;
+  // he fell and is back at his flag: she is there already
+  if (W.falls !== D.falls) {
+    D.falls = W.falls; const s = dustyBeside(W.check); D.x = s.x; D.y = s.y; D.z = s.z; D.fly = false; D.peer = false; D.sweep = null; D.fuss = null; D.cheer = 0.8; D.safeY = s.y;
+    if (D.fallAt === D.cur) D.fallN++; else { D.fallAt = D.cur; D.fallN = 1; }
+  }
+  if (!boss && !W.done && !D.hint && (D.stuckT > DS.STUCK || D.fallN >= 2)) { D.hint = dustyHintFor(D); if (D.hint) { D.hints++; emit('dustyHintUp', D.hint); } else { D.stuckT = 0; D.fallN = 0; } }
+  // a dust cloud near him: off she zooms
+  if (!D.sweep) for (const c of D.clouds) if (!c.gone && Math.hypot(pl.x - c.x, pl.z - c.z) < c.r + DS.SEE && Math.abs(pl.y - c.y) < 3.5) { D.sweep = c; c.t = 0; D.fuss = null; emit('dustySees', c); break; }
+  for (let i = D.pay.length - 1; i >= 0; i--) { const p = D.pay[i]; if ((p.t -= DT) <= 0) { D.pay.splice(i, 1); const q = W.coins[p.i]; if (q && !q.got) { q.got = true; W.coinsGot++; bankCoin(1); emit('coin', q); } } }
+  // where she wants to be
+  const dx = D.x - pl.x, dz = D.z - pl.z, d = Math.hypot(dx, dz) || 0.001, falling = !gnd && pl.vy < -4 && pl.y < D.safeY - 3;
+  let tx = D.x, tz = D.z, sp = 0, high = 0, look = Math.atan2(-dx, -dz), state = 'roll';
+  if (pl.moving > 0.5 || !gnd) { D.idle = 0; D.fuss = null; } else D.idle += DT;
+  if (D.sweep) { const c = D.sweep; tx = c.x; tz = c.z; sp = 17; state = 'sweep'; }
+  else if (falling) { if (!D.peer) { D.peer = true; D.gasp = 1.2; emit('dustyGasp', D); } state = 'peer'; const g = dustyUnder(D.x, D.z, D.y + 0.2);   // to the rim nearest him, and look down
+    if (g) { const ex = pl.x - g.cx, ez = pl.z - g.cz, el = Math.hypot(ex, ez) || 1, r = (g.r || Math.min(g.w, g.d) / 2) - 0.45, k = Math.min(r, el); tx = g.cx + ex / el * k; tz = g.cz + ez / el * k; sp = 7; } }
+  else if (W.boss) { const a = W.plats[0], R = (a.r || 15) + 2.2; tx = a.cx + Math.sin(0.55) * R; tz = a.cz + Math.cos(0.55) * R; sp = 9; high = Math.max(3.2, pl.y + 1.5) - pl.y; state = 'watch'; }   // a boss: she watches from outside the rim, in the air, and cheers
+  else {
+    const h = D.hint;
+    if (h && Math.hypot(pl.x - h.x, pl.z - h.z) < 16 && Math.abs(pl.y - h.y) < 5) {   // she waits by the way on; he may come and ask
+      tx = h.x; tz = h.z; sp = DS.ROLL; state = 'hint'; if (Math.hypot(D.x - h.x, D.z - h.z) < 0.5) look = Math.atan2(h.nx - D.x, h.nz - D.z);
+      const there = Math.hypot(D.x - h.x, D.z - h.z) < 1.2; if (there && d > DS.ASK + 0.5) h.ready = true;   // he has to come to her: standing where he landed is not asking
+      if (!h.told && h.ready && there && d < DS.ASK) { h.told = true; D.swish = 0.8; emit('dustyHint', h); }
+    } else {
+      let ux = dx / d, uz = dz / d, gap = crab ? 3 : DS.GAP;
+      if (typeof cam !== 'undefined' && cam && typeof cam.yaw === 'number') {   // never between the camera and him: she takes his side
+        const cs = Math.sin(cam.yaw), cc = Math.cos(cam.yaw), front = ux * cs + uz * cc, lat = ux * cc - uz * cs;
+        if (front > 0.25 && Math.abs(lat) < 0.8) { const s = lat >= 0 ? 1 : -1; ux = cc * s * 0.97 + cs * 0.2; uz = -cs * s * 0.97 + cc * 0.2; }
+      }
+      const gx = pl.x + ux * gap, gz = pl.z + uz * gap, off = Math.hypot(gx - D.x, gz - D.z), dy = Math.abs(pl.y - D.y);
+      if (crab) high = 2.4;
+      if (off > DS.FAR - DS.GAP + 0.2 || d < 1.1 || (gnd && dy > DS.STEP && !D.fly) || D.fly) { tx = gx; tz = gz; sp = Math.min(D.fly ? DS.HELI : DS.ROLL, 1.5 + off * 5); }
+      if (D.idle > 3 && !D.fly && !high) {   // nothing to do? She dusts whatever is nearest: a crate, a flag, a little robot. Twice!
+        if (!D.fuss || D.fuss.t > 3.2) { let b = null, bd = 6; for (const l of [W.toys || [], W.checks, W.crowd || []]) for (const o of l) { const q = Math.hypot(o.x - pl.x, o.z - pl.z); if (q < bd && Math.abs(o.y - pl.y) < 1 && (!D.fuss || o !== D.fuss.o)) { bd = q; b = o; } } D.fuss = b ? { o: b, t: 0 } : { o: null, t: 0 }; }
+        const f = D.fuss; f.t += DT;
+        if (f.o) { const fx = f.o.x - D.x, fz = f.o.z - D.z, fd = Math.hypot(fx, fz) || 1; tx = f.o.x - fx / fd * 0.85; tz = f.o.z - fz / fd * 0.85; sp = 4.5; if (fd < 1.2) { look = Math.atan2(fx, fz); sp = 0; if (D.swish <= 0) D.swish = 0.5; } }
+      }
+    }
+  }
+  // moving: wheels on the ground, a little hop up a small step, and the helicopter for everything else
+  let mx = tx - D.x, mz = tz - D.z; const md = Math.hypot(mx, mz), m = Math.min(md, sp * DT), g0 = dustyUnder(D.x, D.z, D.y + 0.05);
+  if (g0 && !D.fly) { D.x += g0.dx; D.z += g0.dz; D.y = g0.cy; }   // she rides a moving island
+  const nx = md > 0.02 ? D.x + mx / md * m : D.x, nz = md > 0.02 ? D.z + mz / md * m : D.z, moved = md > 0.02 ? m / DT : 0;
+  if (!D.fly) {
+    const g1 = dustyUnder(nx, nz, D.y + 0.05), up = gnd && !falling && !D.sweep && state === 'roll' && Math.abs(pl.y - D.y) > DS.STEP && d < DS.FAR + 0.5;
+    if (!g0 || high || up || (md > 0.05 && (!g1 || g1.cy < D.y - 1.2))) { if (state === 'peer' && g0) { /* she stops at the rim */ } else D.fly = true; }
+    else if (g1) { if (g1.cy > D.y + 0.12) D.hop = 0.28; D.y = g1.cy; D.x = nx; D.z = nz; }
+  }
+  if (D.fly) {
+    D.x = nx; D.z = nz;
+    const gh = dustyUnder(D.x, D.z, D.y + 0.25), there = md < 0.6, land = there && gh && !high && state !== 'watch';
+    const want = high ? pl.y + high : land ? gh.cy : Math.max((state === 'sweep' ? D.sweep.y : falling ? D.safeY : pl.y) + 0.6, gh ? gh.cy + 0.5 : -1e9);
+    D.y += Math.max(-7 * DT, Math.min(11 * DT, want - D.y));
+    if (land && D.y <= gh.cy + 0.04) { D.y = gh.cy; D.fly = false; D.hop = 0.2; }
+    state = state === 'roll' ? 'heli' : state;
+  }
+  D.speed = moved; D.face = moved > 1 ? Math.atan2(mx, mz) : look; D.state = state;
+  // sweeping
+  if (D.sweep) {
+    const c = D.sweep; D.face = moved > 1 ? D.face : D.face + 9 * DT;
+    if (md < 0.7) { c.t += DT; D.swish = 0.3; c.k = Math.max(0, 1 - c.t / DS.SWEEP);
+      if (c.t >= DS.SWEEP) { c.gone = true; c.k = 0; D.sweep = null; D.swept++; D.cheer = 0.9; spawnBolts(c.x, c.y + 0.6, c.z, 5);
+        c.coins.forEach((i, k) => { const q = W.coins[i]; if (q && !q.got) { q.y = q.hy; D.pay.push({ i, t: 0.45 + k * 0.12 }); } }); emit('dustSwept', c); } }
+  }
+  // never lost: too far behind (a cannon, a rocket, a warp), she arrives in a puff
+  if (!falling && state !== 'watch' && state !== 'sweep' && Math.hypot(D.x - pl.x, D.y - pl.y, D.z - pl.z) > DS.LOST) { D.x = pl.x - Math.sin(pl.face) * 2; D.z = pl.z - Math.cos(pl.face) * 2; D.y = pl.y + 1; D.fly = true; emit('dustyPop', D); }
 }
 // ---------- GIANT KING GLOOP: a fight in three phases, one per BONK, that ends in friendship ----------
 // Each phase is one pattern, always the same, so it can be learned. Every move has a wind-up you can see. Robo is never hurt: a bump is a bounce and a blink.
@@ -1690,6 +2087,19 @@ const sfx = (() => {
     cannon: [() => { duck(0.5, 0.5); thud(95, 0.7); hiss(900, 0, 0.5, { type: 'lowpass', v: 0.5, to: 200 }); hiss(700, 0.05, 0.9, { v: 0.3, to: 4200, a: 0.05 }); tone(300, 0.04, 0.8, { v: 0.12, to: 1500, vib: [8, 14], a: 0.02 }); }, 0.2, true],
     magnet: [() => { tone(110, 0, 0.5, { w: 'brass', v: 0.12, vib: [50, 12], a: 0.03 }); tone(1900, 0, 0.06, { w: 'bell', v: 0.14 }); thud(140, 0.4, 0.02); }, 0.2],
     pinch:  [() => { [0, 0.14].forEach(at => { tone(1800, at, 0.04, { w: 'bell', v: 0.14 }); hiss(3000, at, 0.04, { v: 0.2 }); }); tone(500, 0.3, 0.22, { v: 0.1, to: 900, vib: [20, 30] }); }, 0.3],
+    // Junkyard Pinch's fight (p05b-pinch)
+    crabSnip: [() => { [0, 0.1, 0.2].forEach((at, i) => { tone(1500 + i * 300, at, 0.05, { w: 'bell', v: 0.14 }); hiss(3200, at, 0.03, { v: 0.16 }); }); }, 0.2],
+    crabToss: [() => { tone(300, 0, 0.3, { v: 0.12, to: 900, a: 0.02 }); hiss(1200, 0, 0.2, { v: 0.14, to: 3000 }); }, 0.15],
+    crabCan: [() => { thud(150, 0.35); tone(1100, 0, 0.12, { w: 'bell', v: 0.12 }); tone(1650, 0.03, 0.1, { w: 'bell', v: 0.08 }); }, 0.1],
+    crabBonk: [() => { thud(170, 0.5); tone(700, 0, 0.16, { w: 'brass', v: 0.14, to: 1400 }); tone(1900, 0.02, 0.12, { w: 'bell', v: 0.12 }); }, 0.1],
+    crabClang: [() => { tone(820, 0, 0.3, { w: 'bell', v: 0.16 }); tone(1230, 0, 0.26, { w: 'bell', v: 0.1 }); hiss(2600, 0, 0.05, { v: 0.2 }); }, 0.2],
+    crabDizzy: [() => { [0, 0.12, 0.24, 0.36].forEach((at, i) => tone(1200 - i * 160, at, 0.1, { w: 'soft', v: 0.1, vib: [12, 30] })); }, 0.3],
+    crabHit: [() => { duck(0.5, 0.4); thud(110, 0.6); [0, 0.07, 0.14].forEach((at, i) => tone(660 + i * 220, at, 0.14, { w: 'brass', v: 0.13 })); tone(1760, 0.2, 0.3, { w: 'bell', v: 0.12 }); }, 0.2, true],
+    crabMagnet: [() => { tone(90, 0, 0.7, { w: 'brass', v: 0.12, to: 240, vib: [40, 10], a: 0.05 }); tone(1900, 0.5, 0.08, { w: 'bell', v: 0.12 }); }, 0.3],
+    crabSlurp: [() => { tone(400 + Math.random() * 80, 0, 0.12, { v: 0.1, to: 1300 }); tone(2100, 0.1, 0.05, { w: 'bell', v: 0.1 }); }, 0.08],
+    crabCharge: [() => { hiss(800, 0, 0.5, { v: 0.2, to: 2600, a: 0.04 }); [0, 0.08, 0.16, 0.24, 0.32].forEach(at => tone(1700, at, 0.03, { w: 'bell', v: 0.1 })); }, 0.3],
+    crabBloop: [() => { tone(300, 0, 0.25, { w: 'soft', v: 0.14, to: 1100 }); tone(1300, 0.22, 0.12, { w: 'bell', v: 0.1 }); }, 0.2],
+    crabSorry: [() => { [0, 0.22, 0.44].forEach((at, i) => tone([520, 440, 392][i], at, 0.24, { w: 'soft', v: 0.11, vib: [6, 8] })); }, 0.5],
     rumble: [() => { hiss(150 + Math.random() * 70, 0, 0.32, { type: 'lowpass', v: 0.3, a: 0.06 }); tone(46 + Math.random() * 6, 0, 0.3, { w: 'triangle', v: 0.13, a: 0.06 }); tone(92 + Math.random() * 8, 0, 0.3, { w: 'triangle', v: 0.07, a: 0.06 }); }, 0.2],
     clunk:  [() => { thud(130, 0.4); tone(1500, 0.01, 0.2, { w: 'bell', v: 0.1 }); hiss(2500, 0, 0.06, { v: 0.2 }); }, 0.2],
     // fanfares
@@ -2664,7 +3074,15 @@ function toyArm(a, dt) {   // the right arm, after poseRobo has posed it: it poi
 }
 function makeToyThings() {   // presents and BONK buttons of this world
   if (TV.set) TV.root.remove(TV.set);
-  TV.world = W; TV.set = new THREE.Group(); TV.root.add(TV.set); TV.gifts = []; TV.buttons = [];
+  TV.world = W; TV.set = new THREE.Group(); TV.root.add(TV.set); TV.gifts = []; TV.buttons = []; TV.plugs = [];
+  W.springs.forEach((s, i) => {   // a GOO PLUG on a spring (spring field goo, p04d): the spring shows squashed flat under a big wobbly blob of goo with two eyes
+    if (s.gy === undefined) return; TV.gooMat = TV.gooMat || mat(0xc33cff, { roughness: 0.22, emissive: 0x7a00c8, emissiveIntensity: 0.35, flatShading: false });
+    const o = new THREE.Group(), blob = new THREE.Group(); o.position.set(s.x, s.gy, s.z);
+    part('c', mat(0x9e9e9e, { metalness: 0.6 }), 0, 0.1, 0, 0.45, 0.2, 0.45, o); part('c', mat(0xff1744), 0, 0.24, 0, 0.55, 0.1, 0.55, o);
+    part('s', TV.gooMat, 0, 0.55, 0, 0.95, 0.72, 0.95, blob).castShadow = true; for (const [a, r] of [[0.4, 0.3], [2.3, 0.36], [4.2, 0.28], [5.4, 0.33]]) part('s', TV.gooMat, Math.cos(a) * 0.82, 0.14, Math.sin(a) * 0.82, r, r * 0.6, r, blob);
+    for (const q of [-1, 1]) { part('s', mat(0xffffff), q * 0.3, 0.95, 0.62, 0.2, 0.22, 0.14, blob); part('s', mat(0x1a1050), q * 0.3, 0.95, 0.74, 0.09, 0.1, 0.06, blob); }
+    o.add(blob); TV.set.add(o); TV.plugs.push({ o, blob, s, i });
+  });
   for (const g of W.gifts) {
     const o = new THREE.Group(), box = new THREE.Mesh(geo.tBox, toyMat), lid = new THREE.Mesh(geo.tLid, toyMat), beam = new THREE.Mesh(geo.tBeam, beamMat); box.castShadow = lid.castShadow = true;
     o.add(box, lid, beam); o.position.set(g.x, g.y, g.z); o.rotation.y = 0.35; TV.set.add(o); TV.gifts.push({ o, box, lid, beam });
@@ -2677,6 +3095,7 @@ function makeToyThings() {   // presents and BONK buttons of this world
 const popIn = f => f >= 1 ? 1 : 1 + Math.pow(2, -9 * f) * Math.sin((f * 9 - 0.75) * 2.094);   // opens with a wobble
 function syncToys(dt, pl) {
   if (TV.world !== W) makeToyThings();
+  syncDusty(dt, pl);   // Dusty at his side and her dust clouds: r09-dusty-draw
   const K = W.kit, u = roboMesh.userData, id = toyInHand(), play = mode === 'play', ry = roboMesh.rotation.y;
   bubbleMat.uniforms.t.value = slurpMat.uniforms.t.value = clock % 1000;
   // in his hand (Baby Gloop has no arms: it floats at his side)
@@ -2713,6 +3132,12 @@ function syncToys(dt, pl) {
   // BONK buttons, and islands that are folded up until one is bonked
   W.buttons.forEach((b, i) => { const o = TV.buttons[i]; o.cap.material[1] = capFace[b.on ? 1 : 0]; o.cap.position.z = b.on ? 0.1 + (b.t < 0.6 ? Math.sin(b.t * 30) * 0.08 * (1 - b.t / 0.6) : 0) : 0.3 + Math.sin(clock * 5) * 0.05; o.o.position.y = b.y + Math.sin(clock * 1.7 + i) * 0.12; o.o.rotation.z = b.t < 0.8 ? Math.sin(b.t * 26) * 0.25 * (1 - b.t / 0.8) : 0; });
   W.plats.forEach((p, i) => { if (p.hid === undefined) return; const o = G.plats[i].g, f = p.out ? Math.min(1, (W.t - p.outAt) * 1.6) : 0; if (p.out) { o.scale.setScalar(Math.max(0.16, popIn(f))); o.rotation.y = (1 - f) * 5; } else { o.scale.setScalar(0.16 + Math.sin(clock * 3 + i) * 0.012); o.rotation.y = clock * 1.2 + i; } });
+  for (const q of TV.plugs) {   // goo plugs: they wobble, stretch toward the Slurper as they come off, then the real spring pops up in their place
+    const s = q.s, on = s.goo > 0; q.o.visible = on; if (!on) { G.springs[q.i].g.position.y = s.gy; continue; }
+    const k = 0.45 + 0.55 * s.goo, pull = s.goo < 1 && K.slurping ? 1 - s.goo : 0, w = Math.sin(clock * (pull ? 30 : 3)) * (pull ? 0.12 : 0.05);
+    q.blob.rotation.y = Math.atan2(pl.x - s.x, pl.z - s.z); q.blob.scale.set(k * (1 + w), k * (1 - w), k * (1 + pull * 1.6)); q.blob.position.z = 0; q.blob.position.y = pull * 0.3;
+    if (pull && Math.random() < dt * 30) burst(s.x + (pl.x - s.x) * Math.random() * 0.8, s.gy + 0.8, s.z + (pl.z - s.z) * Math.random() * 0.8, 0xd500f9, 1, 1.5);
+  }
   // Golden Bits on their way into the Slurper
   W.bits.forEach((b, i) => { if (b.sl && !b.got) { G.bits[i].position.x = b.x; G.bits[i].position.z = b.z; } });
   // Gloopies: giggling, dizzy (stars go round, no more cross eyebrows), or tumbling away from a BONK
@@ -2735,9 +3160,9 @@ function confettiAt(x, y, z, n = 5) { for (const c of CONFETTI) burst(x, y, z, c
 
 // ----- what happens is heard and said (from onEvent, p12). True if it was about a toy -----
 const TOY_SAY = {
-  bonk:   { got: () => 'It\'s the BONK GLOVE! Press ' + TOYWORD + ' and BONK things!', big: ['', 'BIGGER BONK GLOVE!', 'GIANT BONK GLOVE!!!'] },
-  bubble: { got: () => 'It\'s the BUBBLE BLOOPER! Press ' + TOYWORD + ', then BOUNCE on your bubble!', big: ['', 'BIGGER BUBBLES!', 'GIANT BUBBLES!!!'] },
-  slurp:  { got: () => 'It\'s the SUPER SLURPER! HOLD ' + TOYWORD + ' and things fly to you!', big: ['', 'BIGGER SLURPS!', 'GIANT SLURPS!!!'] },
+  bonk:   { got: () => 'BONK GLOVE! {TOY} = BONK!', big: ['', 'BIGGER BONK GLOVE!', 'GIANT BONK GLOVE!!!'] },
+  bubble: { got: () => 'BUBBLE BLOOPER! {TOY} = bubble. BOUNCE on it!', big: ['', 'BIGGER BUBBLES!', 'GIANT BUBBLES!!!'] },
+  slurp:  { got: () => 'SUPER SLURPER! HOLD {TOY} = SLUUURP!', big: ['', 'BIGGER SLURPS!', 'GIANT SLURPS!!!'] },
 };
 function toyEvent(type, d) {
   const pl = W.player;
@@ -2759,6 +3184,7 @@ function toyEvent(type, d) {
     case 'bubblePop': sfx.bubblePop(); burst(d.x, d.y, d.z, 0xbff4ff, 12, 4.5); burst(d.x, d.y, d.z, 0xffb0f0, 6, 4.5); return true;
     case 'toyEmpty': sfx.toyEmpty(); burst(pl.x + Math.sin(pl.face) * 0.7, pl.y + 0.7, pl.z + Math.cos(pl.face) * 0.7, 0xffffff, 3, 1); return true;
     case 'slurpGrab': sfx.slurpGrab(); return true;
+    case 'gooOff': sfx.splat(); sfx.spring(); burst(d.x, d.gy + 0.8, d.z, 0xd500f9, 26, 6); fxRing(d.x, d.gy + 0.1, d.z, 0xff1744, 2.6); showMsg('SLUUURP! BOING!', 1.5); hud(); return true;
     case 'tickled': sfx.tickle(); showMsg('HEE HEE HEE!', 1.2); burst(d.cx, d.y + 1, d.cz, 0xffb0f0, 14, 4); hud(); return true;
     case 'bolt': sfx.bolt(); toyHud(); $('hudBolts').animate([{ transform: 'scale(1.18)' }, { transform: 'none' }], 120); { const n = progress.bolts - W.bolts.length; if (n > 0 && n % 100 === 0) { sfx.bit(); showMsg('🔩 ' + n + ' BOLTS! 🔩', 1.6); confettiAt(pl.x, pl.y + 1, pl.z); } } return true;
   }
@@ -2787,15 +3213,15 @@ document.getElementById('toyBtn').addEventListener('pointerdown', e => { e.preve
 const JC = { rust: 0xb5562b, rust2: 0x8f4526, steel: 0x9aa5b4, steel2: 0x6f7b96, dark: 0x3a4154, haz: 0xffc400, black: 0x23252e, white: 0xece6d6, red: 0xe0452f, teal: 0x2fa8a0, tyre: 0x2a2a32, rubber: 0x343846, wood: 0xc98a4a, glass: 0x7fd8ff };
 const junkMat = new THREE.MeshStandardMaterial({ vertexColors: true, flatShading: true, roughness: 0.7, metalness: 0.15, side: THREE.DoubleSide });
 let junkSignTex = null;
-function junkSign() {   // the painted sign over the way in (made once)
-  if (junkSignTex) return junkSignTex;
+function junkSign(words = 'ROCKET JUNKYARD') {   // the painted sign over the way in (made once for each name)
+  if (junkSignTex && junkSignTex.words === words) return junkSignTex;
   const cv = document.createElement('canvas'); cv.width = 1024; cv.height = 256; const x = cv.getContext('2d');
   x.fillStyle = '#7a3a22'; x.fillRect(0, 0, 1024, 256); x.fillStyle = '#b5562b'; x.fillRect(14, 14, 996, 228);
   for (let i = -1; i < 30; i++) { x.fillStyle = i % 2 ? '#ffc400' : '#23252e'; x.beginPath(); x.moveTo(i * 40, 0); x.lineTo(i * 40 + 40, 0); x.lineTo(i * 40 + 16, 24); x.lineTo(i * 40 - 24, 24); x.fill(); x.beginPath(); x.moveTo(i * 40, 232); x.lineTo(i * 40 + 40, 232); x.lineTo(i * 40 + 16, 256); x.lineTo(i * 40 - 24, 256); x.fill(); }
-  x.font = '900 88px "Arial Black", "Arial Rounded MT Bold", Arial, sans-serif'; x.textAlign = 'center'; x.textBaseline = 'middle'; x.lineJoin = 'round';
-  x.lineWidth = 18; x.strokeStyle = '#3a1c10'; x.strokeText('ROCKET JUNKYARD', 512, 132); x.fillStyle = '#ffe9b0'; x.fillText('ROCKET JUNKYARD', 512, 132);
+  x.font = '900 ' + (words.length > 15 ? 62 : 88) + 'px "Arial Black", "Arial Rounded MT Bold", Arial, sans-serif'; x.textAlign = 'center'; x.textBaseline = 'middle'; x.lineJoin = 'round';
+  x.lineWidth = 18; x.strokeStyle = '#3a1c10'; x.strokeText(words, 512, 132); x.fillStyle = '#ffe9b0'; x.fillText(words, 512, 132);
   for (const [px, py] of [[40, 50], [984, 50], [40, 206], [984, 206]]) { x.fillStyle = '#9aa5b4'; x.beginPath(); x.arc(px, py, 11, 0, 6.3); x.fill(); x.fillStyle = '#3a4154'; x.fillRect(px - 9, py - 2, 18, 4); }
-  return (junkSignTex = new THREE.CanvasTexture(cv));
+  junkSignTex = new THREE.CanvasTexture(cv); junkSignTex.words = words; return junkSignTex;
 }
 function junkRocket(tb, x, y, z, r, len, rx, ry, rz, body = JC.white, tip = JC.red) {   // an old rocket: hull, nose, a band, three fins; lying any way up
   const e = new THREE.Euler(rx, ry, rz), at = (lx, ly, lz) => new THREE.Vector3(lx, ly, lz).applyEuler(e).add(new THREE.Vector3(x, y, z));
@@ -2811,7 +3237,7 @@ function junkIslandGeo(p) {
   if (p.r) {
     const R = p.r + 0.3, n = 16, pt = (k, i, y = 0) => [Math.cos(i / n * 6.2832) * R * k, y, Math.sin(i / n * 6.2832) * R * k], mag = !!(p.carry || p.swing);
     for (let i = 0; i < n; i++) {
-      const j = i + 1, c1 = mag ? (i % 2 ? JC.haz : 0xff8f00) : (i >> 1) % 2 ? JC.steel : JC.steel2, c2 = ((i + 1) >> 1) % 2 ? JC.rust : JC.rust2;
+      const j = i + 1, c1 = p.arena ? (i % 2 ? 0xe6ecf6 : 0xcfd8e8) : mag ? (i % 2 ? JC.haz : 0xff8f00) : (i >> 1) % 2 ? JC.steel : JC.steel2, c2 = p.arena ? (((i + 1) >> 1) % 2 ? 0x2f7896 : 0x27657f) : ((i + 1) >> 1) % 2 ? JC.rust : JC.rust2;   // arena: Pinch's floor, pale and sea-blue so a red crab shows on it
       tb.tri([0, 0, 0], pt(0.5, j), pt(0.5, i), shade(c1, 0.1));
       tb.quad(pt(0.5, i), pt(0.5, j), pt(0.86, j), pt(0.86, i), shade(mag ? JC.steel : c2));
       tb.quad(pt(0.86, i), pt(0.86, j), pt(1, j), pt(1, i), i % 2 ? JC.haz : JC.black);
@@ -2872,7 +3298,7 @@ function buildJunk() {   // once, at the end of buildLevel, for a level whose th
     for (let i = 0; i < n; i++) { const a = rnd() * 6.283, rr = p.r ? p.r * (0.78 + rnd() * 0.14) : 0, x = p.r ? p.x + Math.cos(a) * rr : p.x + (rnd() < 0.5 ? -1 : 1) * (p.w / 2 - 0.7 - rnd() * 0.5), z = p.r ? p.z + Math.sin(a) * rr : p.z + (rnd() - 0.5) * (p.d - 1.2);
       if (clear(x, z, 1.25) && !(p.r && Math.abs(x - p.x) < 1.3)) piece(x, p.y, z, Math.floor(rnd() * 5)); }
   }
-  { const z = L.start[2] - 8.4, sx = L.start[0] - 6.6, sg = new THREE.Mesh(new THREE.PlaneGeometry(7.6, 1.9), new THREE.MeshBasicMaterial({ map: junkSign() })); sg.position.set(sx, L.start[1] + 4.3, z); sg.rotation.y = 0.22; G.root.add(sg);   // beside the way in, not over it: the camera never meets it
+  { const z = L.start[2] - 8.4, sx = L.start[0] - 6.6, sg = new THREE.Mesh(new THREE.PlaneGeometry(7.6, 1.9), new THREE.MeshBasicMaterial({ map: junkSign(L.sign) })); sg.position.set(sx, L.start[1] + 4.3, z); sg.rotation.y = 0.22; G.root.add(sg);   // beside the way in, not over it: the camera never meets it
     for (const s of [-0.2, 1]) { near.add(geo.box, JC.steel2, sx + s * 3.4, L.start[1] + 2.4, z - 0.25 + s * 0.8, 0.3, 5.2, 0.3).add(geo.box, JC.dark, sx + s * 3.4, L.start[1] + 0.2, z - 0.25 + s * 0.8, 0.8, 0.4, 0.8); lights.push([sx + s * 3.4, L.start[1] + 5.6, z - 0.25 + s * 0.8]); } near.add(geo.box, JC.dark, sx, L.start[1] + 4.3, z - 0.14, 7.9, 2.2, 0.14, 0, 0.22, 0); }
   // cranes: a mast and an arm for each swinging deck; a rail in the sky and a magnet for each island that is carried
   W.plats.forEach((p, i) => {
@@ -2966,6 +3392,7 @@ function buildJunk() {   // once, at the end of buildLevel, for a level whose th
     jk.crabs = [crab(J.pinch), ...J.peeks.map(crab)];
     const bolt = new THREE.Mesh(triBuf().add(geo.c6, 0xffd740, 0, 1.25, 0, 0.09, 0.5, 0.09, 0, 0, 1.5708).add(geo.c6, 0xffb300, 0.25, 1.25, 0, 0.18, 0.12, 0.18, 0, 0, 1.5708).done(), junkMat); jk.crabs[0].cl[1].add(bolt);
   }
+  if (L.crab) buildCrabDraw();   // Junkyard Pinch's arena and fight: r08-pinch-draw
   syncJunk(0, W.player);
 }
 let junkTick = 0;
@@ -2996,6 +3423,7 @@ function syncJunk(dt, pl) {
     q.g.rotation.y = run ? -1.2 * (k.dir || 1) : Math.atan2(pl.x - k.x, pl.z - k.z) * 0.8; q.g.rotation.z = run ? Math.sin(clock * 30) * 0.16 : 0;
     q.cl[0].rotation.z = k.state === 'wave' ? 0.5 + Math.sin(clock * 10) * 0.55 : 0.25 + Math.sin(clock * 2) * 0.08; q.cl[1].rotation.z = run ? -0.9 : -0.25 - Math.sin(clock * 2.3) * 0.08;
     if (run && Math.random() < 0.5 && mode === 'play') burst(k.x, k.y + 0.3, k.z, 0xffd740, 1, 1.5); }
+  if (G.crab) syncCrab(dt, pl);   // r08-pinch-draw
   if (mode !== 'play') return;
   const mc = junkMachine();
   if (mc === 'belt' && (junkTick += dt) > 0.24) { junkTick = 0; sfx.belt(); }
@@ -3050,7 +3478,7 @@ const HUB_HATS = {
 { const mh = makeHat; makeHat = (id, top) => { const h = mh(id, top); if (HUB_HATS[id]) HUB_HATS[id](h); return h; }; }
 
 // ----- the six worlds in small, one on each star gate: known from right across the base without reading -----
-const HUB_COL = [0x4fd158, 0x6fdcff, 0xff6a1f, 0xe040fb, 0x8a5cff, 0xff9f2e];
+const HUB_COL = [0x4fd158, 0x6fdcff, 0xff6a1f, 0xe040fb, 0x8a5cff, 0xff9f2e, 0xff5a36];
 const HUB_WORLDS = [
   { arch(t) { t.add(hubTorus(2.1, 0.36), 0x3fae48, 0, 2.15, 0); for (let i = 0; i < 15; i++) { const a = -0.35 + i / 14 * 3.84; t.add(geo.ico, i % 2 ? 0x58d860 : 0x2f9a40, Math.cos(a) * 2.2, 2.15 + Math.sin(a) * 2.2, (i % 3 - 1) * 0.2, 0.5, 0.42, 0.46); if (i % 2) t.add(geo.rock, [0xff8ad0, 0xffe45c, 0xffffff][i % 3], Math.cos(a) * 2.25, 2.15 + Math.sin(a) * 2.25, 0.52, 0.15); } },
     model(t) { t.add(geo.cone, 0x9c6b4e, 0, -0.05, 0, 1.35, 1.8, 1.35, Math.PI).add(geo.c, 0x5ddb4a, 0, 0.95, 0, 1.55, 0.34, 1.55).add(geo.c, 0x49b83c, 0, 0.78, 0, 1.45, 0.2, 1.45).add(geo.c6, 0x8a5a3a, -0.35, 1.6, -0.1, 0.15, 1, 0.15).add(geo.ico, 0x2e9e3e, -0.35, 2.45, -0.1, 0.8, 0.7, 0.8).add(geo.ico, 0x5fd050, -0.05, 2.8, 0.1, 0.5).add(geo.ico, 0x3fb548, -0.75, 2.75, -0.1, 0.45).add(geo.s, 0xff3d57, 0.75, 1.4, 0.45, 0.36, 0.22, 0.36).add(geo.c, 0xfff3e0, 0.75, 1.2, 0.45, 0.12, 0.3, 0.12); } },
@@ -3069,6 +3497,9 @@ const HUB_WORLDS = [
     model(t, L) { const a = -0.32, ca = Math.cos(a), sa = Math.sin(a), at = (x, y) => [x * ca - y * sa - 0.45, x * sa + y * ca + 0.1], put = (g, c, x, y, z, sx, sy, sz, rx = 0, ry = 0) => { const [px, py] = at(x, y); t.add(g, c, px, py, z, sx, sy, sz, rx, ry, a); };
       put(geo.c, 0xf5f7ff, 0, 1.5, 0, 0.62, 1.7, 0.62); put(geo.cone, 0xff2d3f, 0, 2.85, 0, 0.64, 1.05, 0.64); put(geo.c, 0xff2d3f, 0, 0.75, 0, 0.66, 0.22, 0.66); for (const s of [-1, 1]) put(geo.box, 0xff2d3f, s * 0.75, 0.75, 0, 0.4, 0.8, 0.12); put(geo.box, 0xff2d3f, 0, 0.75, 0.7, 0.12, 0.8, 0.4); put(geo.c, 0x8a93a8, 0, 1.85, 0.56, 0.3, 0.12, 0.3, 1.571);
       const [wx, wy] = at(0, 1.85); L.add(geo.s, 0x5ad8ff, wx, wy, 0.6, 0.23, 0.23, 0.09); const [fx, fy] = at(0, 0.05); L.add(geo.cone, 0xffa21a, fx, fy, 0, 0.36, 0.9, 0.36, 0, 0, a + Math.PI).add(geo.cone, 0xfff0a0, fx, fy + 0.12, 0, 0.18, 0.6, 0.18, 0, 0, a + Math.PI); } },
+  // Pinch's Scrap Heap: a ring of tin cans; a red crab on top
+  { arch(t, L) { t.add(hubTorus(2.1, 0.36), 0x2f7896, 0, 2.15, 0); for (let i = 0; i < 12; i++) { const a = i / 12 * 6.283; t.add(geo.c, i % 2 ? 0xdfe6f2 : 0xe0452f, Math.cos(a) * 2.48, 2.15 + Math.sin(a) * 2.48, 0, 0.3, 0.6, 0.3, 0, 0, a); } for (const s of [-1, 1]) L.add(geo.rock, 0xffc400, s * 2.15, 1.05, 0.5, 0.2); },
+    model(t, L) { t.add(geo.s, 0xff5a36, 0, 0.9, 0, 1.3, 0.7, 1.0).add(geo.s, 0x2fa8a0, 0, 1.25, -0.1, 0.95, 0.45, 0.75); for (const s of [-1, 1]) { t.add(geo.s, 0xff5a36, s * 1.5, 1.7, 0.3, 0.5, 0.56, 0.4).add(geo.cone, 0xff5a36, s * 1.72, 2.4, 0.3, 0.2, 0.8, 0.2, 0, 0, -s * 0.25).add(geo.cone, 0xff8a65, s * 1.28, 2.4, 0.3, 0.2, 0.8, 0.2, 0, 0, s * 0.25).add(geo.box, 0xc9391f, s * 1.4, 1.1, 0.3, 0.2, 0.8, 0.2).add(geo.c6, 0xc9391f, s * 0.4, 1.8, 0.55, 0.07, 0.6, 0.07); for (let i = 0; i < 3; i++) t.add(geo.box, 0xc9391f, s * 1.4, 0.4, (i - 1) * 0.5, 0.9, 0.14, 0.14, 0, 0, -s * 0.65); L.add(geo.s, 0xffffff, s * 0.4, 2.2, 0.55, 0.27).add(geo.s, 0x16203a, s * 0.4, 2.2, 0.78, 0.13); } } },
 ];
 function hubGem() { return hubGeo('gem', () => { const g = new THREE.CylinderGeometry(1, 0.7, 1.1, 6), t = triBuf().add(g, 0xffffff).add(new THREE.ConeGeometry(1, 0.7, 6), 0xffffff, 0, 0.9, 0).add(new THREE.ConeGeometry(0.7, 0.3, 6), 0xffffff, 0, -0.7, 0, 1, 1, 1, Math.PI).done(); return t; }); }
 const swirlMat = c => new THREE.ShaderMaterial({ uniforms: { t: { value: 0 }, c: { value: new THREE.Color(c) } }, transparent: true, side: THREE.DoubleSide, depthWrite: false,
@@ -3214,6 +3645,7 @@ function buildHub() {
   V.zip = mesh(hubGeo('zip', hubZip), hubMat, true); V.zip.position.set(HUB_SHOP_AT[0], 1.05, HUB_SHOP_AT[1]); V.zip.rotation.y = Math.atan2(-HUB_SHOP_AT[0], -HUB_SHOP_AT[1]);
   { const a = V.zip.rotation.y, tx = hubGeo('zs', () => new THREE.PlaneGeometry(2.9, 0.8)), sg = mesh(tx, hubZipSign || (hubZipSign = new THREE.MeshBasicMaterial({ map: hubPoster(512, 140, x => { x.fillStyle = '#3a2a80'; x.fillRect(0, 0, 512, 140); x.fillStyle = '#ffe26a'; x.font = `bold 74px ${HUB_FONT}`; x.textAlign = 'center'; x.textBaseline = 'middle'; x.fillText("🔩 ZIP'S 🔩", 256, 76); }) }))); sg.position.set(HUB_SHOP_AT[0] + Math.sin(a) * 1.79, 3.75, HUB_SHOP_AT[1] + Math.cos(a) * 1.79); sg.rotation.y = a; }
   for (const b of H.bots) V.bots.push(mesh(hubGeo('bot' + b.who, () => { const m = makeBot(b.who); m.userData.arms.forEach((a, k) => { a.rotation.z = k ? 0.6 : -0.6; }); return hubBake(m); }), hubMat, true));
+  if (H.pinch) { V.pinch = crabMake(1.3); G.root.add(V.pinch.g); }   // Junkyard Pinch, moved in (r08-pinch-draw makes him)
   if (H.king) { V.king = new THREE.Group(); V.kingA = mesh(hubGeo('kA', () => hubKingGeo(false)), hubGooMat, true, V.king); V.kingS = mesh(hubGeo('kS', () => hubKingGeo(true)), hubGooMat, true, V.king); G.root.add(V.king); V.baby = mesh(hubGeo('kB', () => hubBake(makeBlob(0xb388ff, 0.85, { smile: true, crown: true, crownScale: 0.5 }))), hubGooMat, true); }
   // what Zip sells
   H.stands.forEach((s, k) => {
@@ -3260,6 +3692,11 @@ function syncHub(dt, pl) {
   V.dusty.position.set(D.x, Math.abs(Math.sin(clock * 6)) * 0.03 + (D.swish > 0 ? Math.abs(Math.sin(clock * 11)) * 0.22 : 0), D.z); turn(V.dusty, D.face, 6); V.pom.rotation.y = D.swish > 0 ? V.pom.rotation.y + dt * 22 : Math.sin(clock * 3) * 0.3; V.pom.scale.y = 1 + Math.sin(clock * 5) * 0.08;
   V.zip.position.y = 1.05 + (H.stand ? Math.abs(Math.sin(clock * 7)) * 0.22 : Math.sin(clock * 2) * 0.04); { const q = Math.atan2(pl.x - HUB_SHOP_AT[0], pl.z - HUB_SHOP_AT[1]); if (Math.hypot(pl.x - HUB_SHOP_AT[0], pl.z - HUB_SHOP_AT[1]) < 9) turn(V.zip, q, 5); }
   H.bots.forEach((b, i) => { const m = V.bots[i], h = Math.sin(b.hop * Math.PI); m.position.set(b.x, h * 0.7 + (b.go && b.wait <= 0 ? Math.abs(Math.sin(clock * 9 + i)) * 0.08 : 0), b.z); turn(m, b.face, 7); m.rotation.z = b.go && b.wait <= 0 ? Math.sin(clock * 9 + i) * 0.1 : Math.sin(clock * 20) * 0.12 * h; m.scale.set(1 - h * 0.08, 1 + h * 0.14 + Math.sin(clock * 3 + i) * 0.02, 1 - h * 0.08); });
+  if (V.pinch) {
+    const Q = H.pinch, m = V.pinch, dn = Q.dance > 0, hi = Q.state === 'hello' && Q.t < 2.2, sq = Q.sq * 0.35;
+    m.g.position.set(Q.x + Q.ox, Math.abs(Math.sin(clock * (dn ? 14 : 3))) * (dn ? 0.3 : 0.05), Q.z); turn(m.g, Q.face, 6); m.body.scale.set(1 + sq * 0.5, 1 - sq, 1 + sq * 0.5);
+    m.cl[0].rotation.z = dn || hi || Q.sq > 0 ? 0.5 + Math.sin(clock * 12) * 0.6 : 0.25 + Math.sin(clock * 2) * 0.08; m.cl[1].rotation.z = dn || Q.sq > 0 ? -0.5 - Math.sin(clock * 12 + 1.5) * 0.6 : -0.25 - Math.sin(clock * 2.3) * 0.08;
+  }
   if (V.king) {
     const K = H.king, z = K.state === 'sleep', sw = K.burp > 0 ? (1 - K.burp / HK.BURP_WAIT) : 0, sq = Math.sin(K.sq * 9) * K.sq * 0.3 + K.sq * 0.25, br = Math.sin(clock * (z ? 1.3 : 2.6)) * (z ? 0.05 : 0.025);
     V.kingA.visible = !z; V.kingS.visible = z; V.king.position.set(K.x + (sw ? (Math.random() - 0.5) * 0.12 * sw : 0), !z && !sw && K.sq <= 0 ? Math.abs(Math.sin(clock * 2.6)) * 0.12 : 0, K.z); turn(V.king, K.face, 5); V.king.scale.set(1 + sq * 0.6 - br * 0.5 + sw * 0.28, 1 - sq + br + sw * 0.14, 1 + sq * 0.6 - br * 0.5 + sw * 0.28);
@@ -3297,6 +3734,9 @@ function hubEvent(type, d) {
     case 'dustySpin': sfx.swish(); burst(H.dusty.x, 1.2, H.dusty.z, 0xff9ad0, 16, 4); showTip('💗 Dusty: "Hee hee! Swish, swish! I can spin too!"', 2.6); return true;
     case 'kingWake': sfx.bossJump(); showTip('👑 King Gloop: "' + (d.bops ? 'Ho ho! You came back!' : 'Ho ho! Robo! This is where I bounced to!') + '"', 3.6); return true;
     case 'kingBop': sfx.boing(); sfx.tickle(); burst(d.x, d.h, d.z, 0xea80fc, 20, 6); fxRing(d.x, d.h + 0.1, d.z, 0xea80fc, 3); if (d.burped > 0) { /* the burp is still being said */ } else if (d.burp) showTip('👑 "Hee hee! Oh... oh dear... my tummy..."', 2); else showMsg(hubPick(['BOING!', 'HEE HEE!', 'WHEEE!'], d.bops), 0.8); return true;
+    case 'pinchHi': sfx.pinch(); showTip('🦀 Junkyard Pinch: "' + (d.bops ? 'Snip snap, matey!' : 'Ahoy, Robo! SNIP SNAP! That means hello in crab!') + '"', 3.6); return true;
+    case 'pinchBop': sfx.boing(); sfx.pinch(); burst(d.x, d.h, d.z, 0xff8a65, 18, 5); fxRing(d.x, d.h + 0.1, d.z, 0xff8a65, 2.4);
+      if (d.dance > 0) { showMsg('🦀 CRAB DANCE! 🦀', 1.8); showTip('🦀 "Side to side! Side to side! Everybody SNIP SNAP!"', 3.2); } else showMsg(hubPick(['SNIP!', 'SNAP!', 'SNIP SNAP!'], d.bops), 0.8); return true;
     case 'kingTickle': sfx.tickle(); showMsg('HEE HEE HEE!', 0.9); return true;
     case 'kingBurp': sfx.burp(); cam.shake = 1.3; for (const s of [4, 8, 14]) fxRing(d.x, 0.3 + s * 0.05, d.z, 0xc8ff6a, s); for (let i = 0; i < 4; i++) burst(d.x + Math.sin(d.face) * 1.6, 1.4, d.z + Math.cos(d.face) * 1.6, i % 2 ? 0xb8f06a : 0xea80fc, 14, 5 + i * 2); showMsg('BUUURRRP!!!', 1.8); showTip('It was a burp so BIG, it shook the WHOLE WORLD!', 2.6); return true;
     case 'kingSorry': sfx.tickle(); showTip('👑 "Excuse me!"   Baby Gloop: "burp! Hee hee! Excuse me!"', 3.4); return true;
@@ -3642,6 +4082,243 @@ function midEvent(type, d) {   // from onEvent (p12), for every event: this only
     case 'boss': if (X.fans && d === 'friend') sfx.cheer(); break;
   }
 }
+
+// ---------- Junkyard Pinch's fight, drawn: the crab, his cans and their arc, the claw hat, the magnet hat and the junk on him, the arena, and what is said ----------
+// The world part is p05b-pinch. buildJunk (r05) calls buildCrabDraw for a level with `crab`; syncJunk calls syncCrab; onEvent (p12) hands crabEvent every event first.
+let crabGeoC = null;
+function crabGeos() {   // his body and one claw (shared by the fight and by Moon Base)
+  if (crabGeoC) return crabGeoC;
+  const RED = 0xff5a36, DK = 0xc9391f, CREAM = 0xffe2b8;
+  const pb = triBuf().add(geo.s, RED, 0, 0.55, 0, 0.95, 0.5, 0.72).add(geo.s, CREAM, 0, 0.4, 0.14, 0.8, 0.34, 0.64).add(geo.s, JC.teal, 0, 0.8, -0.08, 0.7, 0.32, 0.54).add(geo.c6, JC.steel, 0, 1.12, -0.08, 0.2, 0.12, 0.2)
+    .add(geo.box, 0x3a1410, 0, 0.44, 0.74, 0.42, 0.07, 0.06).add(geo.box, 0x3a1410, -0.24, 0.5, 0.72, 0.08, 0.14, 0.06, 0, 0, 0.5).add(geo.box, 0x3a1410, 0.24, 0.5, 0.72, 0.08, 0.14, 0.06, 0, 0, -0.5);
+  for (const s of [-1, 1]) {
+    for (let i = 0; i < 3; i++) pb.add(geo.box, DK, s * 1.05, 0.28, (i - 1) * 0.42, 0.7, 0.11, 0.11, 0, 0, -s * 0.65);
+    pb.add(geo.c6, DK, s * 0.3, 1.2, 0.42, 0.05, 0.5, 0.05).add(geo.s, 0xffffff, s * 0.3, 1.52, 0.42, 0.2).add(geo.s, 0x16203a, s * 0.3, 1.52, 0.59, 0.1);
+  }
+  const cb = triBuf().add(geo.box, DK, 0, 0.3, 0, 0.16, 0.6, 0.16).add(geo.s, RED, 0, 0.78, 0, 0.38, 0.42, 0.3).add(geo.cone, RED, -0.18, 1.26, 0, 0.17, 0.62, 0.17, 0, 0, 0.25).add(geo.cone, 0xff8a65, 0.18, 1.26, 0, 0.17, 0.62, 0.17, 0, 0, -0.25).done();
+  return (crabGeoC = { body: pb.done(), claw: cb });
+}
+function crabMake(scale) {   // { g, body, cl: [left, right] }
+  const q = crabGeos(), g = new THREE.Group(), body = new THREE.Mesh(q.body, junkMat), cl = [-1, 1].map(s => { const m = new THREE.Mesh(q.claw, junkMat); m.position.set(s * 1.0, 0.6, 0.35); m.castShadow = true; g.add(m); return m; });
+  body.castShadow = true; g.add(body); g.scale.setScalar(scale); return { g, body, cl };
+}
+function crabBar() {   // his own bar (King Gloop's is left alone)
+  let b = document.getElementById('crabbar');
+  if (!b) {
+    b = document.createElement('div'); b.id = 'crabbar'; b.className = 'ui'; b.hidden = true;
+    b.style.cssText = 'left:50%;transform:translateX(-50%);top:calc(64px + env(safe-area-inset-top));width:min(70vw,520px);text-align:center;font-size:24px';
+    b.innerHTML = '<div>🦀 JUNKYARD PINCH</div><div style="height:22px;border:3px solid #fff;border-radius:14px;background:rgba(0,0,0,.4);overflow:hidden;margin-top:4px"><div id="crabFill" style="height:100%;background:linear-gradient(90deg,#ffb74d,#ff5a36);transition:width .4s"></div></div>';
+    const bb = document.getElementById('bossbar'); bb.parentNode.insertBefore(b, bb);
+    setInterval(() => { try { if (!(W && W.crab && mode === 'play')) b.hidden = true; } catch (_) {} }, 200);   // gone the moment he is anywhere else
+  }
+  return b;
+}
+function buildCrabDraw() {
+  const c = crabInit(); if (!c) return;
+  const X = G.crab = { said2: false, confetti: 0, conT: 0, s: 1, tipT: 0 }, rnd = seedRand(41);
+  const basic = (color, op = 1) => new THREE.MeshBasicMaterial({ color, transparent: op < 1, opacity: op, depthWrite: op >= 1, side: THREE.DoubleSide });
+  const many = (g, m, n) => { const o = new THREE.InstancedMesh(g, m, n); o.frustumCulled = false; G.root.add(o); return o; };
+  X.m = crabMake(2.7); G.root.add(X.m.g);
+  // the magnet hat
+  X.hat = new THREE.Mesh(triBuf().add(geo.box, JC.red, 0, 0.12, 0, 1.0, 0.26, 0.3).add(geo.box, JC.red, -0.38, 0.45, 0, 0.26, 0.5, 0.3).add(geo.box, JC.red, 0.38, 0.45, 0, 0.26, 0.5, 0.3).add(geo.box, 0xf2f4fa, -0.38, 0.8, 0, 0.27, 0.22, 0.31).add(geo.box, 0xf2f4fa, 0.38, 0.8, 0, 0.27, 0.22, 0.31).done(), junkMat);
+  X.hat.position.set(0, 1.18, -0.08); X.m.g.add(X.hat);
+  // the "!" over his head
+  { const cv = document.createElement('canvas'); cv.width = cv.height = 128; const x = cv.getContext('2d'); x.fillStyle = '#ffe14a'; x.beginPath(); x.arc(64, 64, 58, 0, 6.3); x.fill(); x.lineWidth = 8; x.strokeStyle = '#fff'; x.stroke();
+    x.fillStyle = '#e0241a'; x.font = '900 104px "Arial Black", Arial, sans-serif'; x.textAlign = 'center'; x.textBaseline = 'middle'; x.fillText('!', 64, 70);
+    X.bang = new THREE.Sprite(new THREE.SpriteMaterial({ map: new THREE.CanvasTexture(cv), depthTest: false, transparent: true })); X.bang.renderOrder = 9; X.bang.visible = false; G.root.add(X.bang); }
+  X.stars = many(geo.rock, basic(0xffe14a), 5);
+  X.cans = many(triBuf().add(geo.c, 0xdfe6f2, 0, 0, 0, 0.42, 0.9, 0.42).add(geo.c, JC.red, 0, 0, 0, 0.44, 0.4, 0.44).add(geo.c, JC.haz, 0, 0.2, 0, 0.445, 0.07, 0.445).add(geo.c, 0x9aa5b4, 0, 0.47, 0, 0.36, 0.05, 0.36).done(), junkMat, 5); X.cans.castShadow = true;
+  X.beads = many(new THREE.SphereGeometry(0.22, 8, 6), basic(0xfff2a8), 10);
+  X.ring = new THREE.Mesh(new THREE.RingGeometry(CRABK.CAN_R - 0.3, CRABK.CAN_R, 30), basic(0xff3b30, 0.85)); X.ring.rotation.x = -Math.PI / 2; X.ring.visible = false; G.root.add(X.ring);
+  X.lane = new THREE.Mesh(new THREE.PlaneGeometry(1, 1), basic(0xff9d3a, 0.5)); X.lane.rotation.x = -Math.PI / 2; X.lane.visible = false; G.root.add(X.lane);
+  X.waves = [0, 1].map(() => { const o = new THREE.Mesh(new THREE.TorusGeometry(1, 0.03, 6, 56), basic(0x7df9ff)); o.rotation.x = Math.PI / 2; o.visible = false; G.root.add(o); return o; });
+  X.junk = many(triBuf().add(geo.box, JC.steel, 0, 0, 0, 0.6, 0.5, 0.5).add(geo.c6, JC.haz, 0.2, 0.2, 0, 0.3, 0.2, 0.3, 1.2).add(geo.box, JC.rust, -0.2, -0.15, 0.2, 0.5, 0.3, 0.6, 0.4, 0.5).add(geo.c, JC.tyre, 0, 0, -0.3, 0.3, 0.2, 0.3, 1.57).done(), junkMat, CRABK.SHIELD);
+  X.bub = new THREE.Mesh(geo.s, new THREE.MeshStandardMaterial({ color: 0x9fe8ff, transparent: true, opacity: 0.45, roughness: 0.1, emissive: 0x4fc3f7, emissiveIntensity: 0.3 })); X.bub.visible = false; G.root.add(X.bub);
+  // the arena as a place: heaps of scrap round the rim, a crane with a GIANT magnet over the middle, a little grandstand of robots
+  const tb = triBuf(), R = CRABK.R;
+  for (let i = 0; i < 9; i++) {
+    const a = 0.75 + i / 9 * 5.0 + 1.5708, r = R + 4.6 + rnd() * 2.5, x = Math.cos(a) * r, z = Math.sin(a) * r, S = 3.6 + rnd() * 2.6;   // not across the way in (south)
+    tb.add(geo.ico, i % 2 ? JC.rust : JC.rust2, x, -1.2, z, S, S * 0.8, S).add(geo.ico, 0x6a4a5a, x + S * 0.5, -1.6, z + S * 0.3, S * 0.7, S * 0.6, S * 0.7);
+    junkRocket(tb, x + (rnd() - 0.5) * S, S * 0.55, z + (rnd() - 0.5) * S, S * 0.16, S * 0.9, (rnd() - 0.5) * 2, rnd() * 3, 0.9 + rnd(), [JC.white, JC.teal, 0xd9d2c0][i % 3], [JC.red, JC.haz, JC.red][i % 3]);
+    for (let k = 0; k < 5; k++) { const b = rnd() * 6.283, q = rnd() * S * 0.7; tb.add(geo.box, [JC.wood, JC.steel2, JC.teal, JC.haz, JC.steel][k], x + Math.cos(b) * q, S * 0.5 * (1 - q / S) + 0.2, z + Math.sin(b) * q, S * 0.22, S * 0.22, S * 0.22, rnd(), rnd() * 3, rnd()); }
+    tb.add(geo.c, JC.tyre, x + S * 0.3, S * 0.45, z - S * 0.3, S * 0.22, S * 0.1, S * 0.22, 1.2, rnd() * 3, 0.3);
+  }
+  // the crane (north-west, behind him) and its magnet, hung over the middle
+  tb.add(geo.box, JC.haz, -15.5, 2, -15.5, 1.3, 26, 1.3).add(geo.box, JC.white, -15.5, 15.2, -15.5, 2.6, 2.2, 2.6).add(geo.box, JC.dark, -15.5, 15.4, -15.5, 2.8, 0.9, 1.9).add(geo.box, JC.haz, -7.2, 15.2, -7.2, 26, 0.8, 0.8, 0, 0.7854, 0)
+    .add(geo.c6, JC.black, 0, 13, 0, 0.07, 4.4, 0.07).add(geo.c, JC.red, 0, 10.4, 0, 1.9, 1.1, 1.9).add(geo.c, 0xf2f4fa, 0, 9.8, 0, 2.0, 0.24, 2.0).add(geo.c, JC.steel, 0, 11.05, 0, 0.5, 0.3, 0.5);
+  for (let q = 0; q < 7; q++) tb.add(geo.box, JC.black, -15.5, -8 + q * 3.2, -15.5, 1.45, 0.25, 1.45);
+  // the grandstand (north): two steps
+  for (let s = 0; s < 2; s++) for (let i = -3; i <= 3; i++) { const a = -1.5708 + i * 0.2, r = R + 2.4 + s * 1.7; tb.add(geo.box, s ? JC.steel2 : JC.steel, Math.cos(a) * r, 0.5 + s * 1.0, Math.sin(a) * r, 3.6, 0.3, 1.7, 0, -a + 1.5708, 0).add(geo.box, JC.dark, Math.cos(a) * r, -1 + s * 0.5, Math.sin(a) * r, 0.4, 3 + s, 0.4); }
+  const sc = new THREE.Mesh(tb.done(), junkMat); sc.frustumCulled = false; sc.receiveShadow = true; G.root.add(sc);
+  // the audience: little robots (one draw; they hop together when something good happens)
+  const ab = triBuf(), cols = [0x4fc3f7, 0xffd54f, 0x81c784, 0xff8a65, 0xba68c8, 0xf06292, 0x90a4ae];
+  for (let s = 0; s < 2; s++) for (let i = -3 + s * 0; i <= 3; i++) { const a = -1.5708 + i * 0.2 + s * 0.1, r = R + 2.4 + s * 1.7, x = Math.cos(a) * r, z = Math.sin(a) * r, y = 0.65 + s * 1.0, col = cols[(i + 3 + s * 3) % 7];
+    ab.add(geo.box, col, x, y + 0.3, z, 0.55, 0.6, 0.45, 0, -a + 1.5708, 0).add(geo.box, 0xf2f4fa, x, y + 0.85, z, 0.46, 0.4, 0.4, 0, -a + 1.5708, 0).add(geo.s, 0x16203a, x - Math.cos(a) * 0.2, y + 0.88, z - Math.sin(a) * 0.2, 0.16, 0.1, 0.16).add(geo.c6, JC.steel, x, y + 1.2, z, 0.03, 0.3, 0.03).add(geo.s, 0xff3b30, x, y + 1.38, z, 0.07); }
+  X.crowd = new THREE.Mesh(ab.done(), junkMat); X.crowd.frustumCulled = false; X.crowd.castShadow = true; G.root.add(X.crowd); X.hop = 0;
+  crabBar(); syncCrab(0, W.player);
+}
+function syncCrab(dt, pl) {
+  const c = W.crab, X = G.crab; if (!c || !X) return;
+  const st = c.state, m = X.m, ph = crabPhase(c), open = crabOpen(c) || st === 'hit', friend = st === 'friend', sorry = st === 'sorry', run = st === 'scuttle' || st === 'dash' || st === 'chase';
+  X.s += ((friend || sorry ? 0.62 : 1) - X.s) * Math.min(1, dt * 1.5); m.g.scale.setScalar(2.7 * X.s);
+  m.g.visible = !(st === 'wait' && c.y < -4);
+  const hopY = friend ? Math.abs(Math.sin(clock * 5)) * 0.5 : Math.abs(Math.sin(clock * (run ? 16 : 4))) * (run ? 0.22 : 0.06);
+  m.g.position.set(c.x, c.y + hopY, c.z);
+  let dr = c.face - m.g.rotation.y; dr = Math.atan2(Math.sin(dr), Math.cos(dr)); m.g.rotation.y += dr * Math.min(1, dt * 10);
+  m.g.rotation.z = st === 'dash' ? Math.sin(clock * 30) * 0.1 : open ? Math.sin(clock * 5) * 0.12 : 0;
+  const sq = open ? 0.5 + (st === 'hit' ? Math.sin(clock * 22) * 0.06 : Math.sin(clock * 5) * 0.03) : st === 'wind' || st === 'wind3' || st === 'aim' ? 1.08 + Math.sin(clock * 28) * 0.03 : 1 + Math.sin(clock * 4) * 0.02;
+  m.body.scale.set(1 / Math.sqrt(sq), sq, 1 / Math.sqrt(sq));
+  // the claws: wave, wind up, shut over his head, one up in a bubble, flop when dizzy
+  const L = m.cl[0], Rr = m.cl[1]; let lz = 0.25 + Math.sin(clock * 2) * 0.08, rz = -0.25 - Math.sin(clock * 2.3) * 0.08, ly = 0.6, ry = 0.6, lx = -1, rx = 1;
+  if (c.guard) { lz = -1.0 + Math.sin(clock * 9) * 0.03; rz = 1.0 - Math.sin(clock * 9) * 0.03; ly = ry = 0.72; if (st === 'peek') { const k = Math.max(0, Math.sin(clock * 2.5)) * 0.5; lz += k; rz -= k; } }
+  else if (st === 'wind') { rz = -0.1 + Math.sin(clock * 26) * 0.12; ry = 0.95; }
+  else if (st === 'wind3' || st === 'magnet') { lz = 0.9 + Math.sin(clock * 20) * 0.2; rz = -0.9 - Math.sin(clock * 20) * 0.2; }
+  else if (open) { lz = 1.5; rz = -1.5; ly = ry = 0.35; }
+  else if (friend || sorry || st === 'enter') { lz = 0.5 + Math.sin(clock * 10) * 0.55; rz = -0.5 - Math.sin(clock * 10 + 1) * 0.55; }
+  if (c.claw > 0) { const up = Math.min(1.5, c.claw * 2.2) + Math.sin(clock * 3) * 0.08; ly = 0.75 + up; lz = Math.sin(clock * 4) * 0.25; lx = -1.15; }
+  L.position.set(lx, ly, 0.35); Rr.position.set(rx, ry, 0.35); L.rotation.z = lz; Rr.rotation.z = rz; L.scale.setScalar(c.guard ? 1.4 : 1); Rr.scale.setScalar(c.guard ? 1.4 : 1);   // shut over his head they are a helmet
+  X.bub.visible = c.claw > 0;
+  if (X.bub.visible) { _v.set(lx, ly + 0.8, 0.35); m.g.localToWorld(_v); X.bub.position.copy(_v); X.bub.scale.setScalar(1.7 + Math.sin(clock * 6) * 0.08); }
+  X.hat.visible = ph === 3 && (c.shield > 0 || st === 'magnet') && !friend && !sorry; X.hat.rotation.y = clock * (st === 'wind3' ? 14 : 2);
+  // "!" and the tells
+  const tell = st === 'wind' || st === 'aim' || st === 'wind3' || st === 'magnet';
+  X.bang.visible = tell; if (tell) { const s = 1.9 + Math.abs(Math.sin(clock * 12)) * 0.5; X.bang.position.set(c.x, c.y + c.h + 2.4, c.z); X.bang.scale.set(s, s, 1); }
+  const zero = () => _m4.compose(_v.set(0, -99, 0), _q.identity(), _s.setScalar(0.001));
+  const arcOf = f => 3.2 * (1 - f) + Math.sin(f * Math.PI) * 5 + 0.45 * f, fl = c.cans.find(k => k.state === 'fly');
+  X.ring.visible = st === 'wind' || !!fl;
+  if (X.ring.visible) { const tx = st === 'wind' ? c.tx : fl.tx, tz = st === 'wind' ? c.tz : fl.tz; X.ring.position.set(tx, 0.07, tz); X.ring.scale.setScalar(1 + Math.sin(clock * 12) * 0.08); }
+  for (let i = 0; i < 10; i++) {
+    if (st === 'wind') { const f = ((i + (clock * 2) % 1) / 10); _q.identity(); X.beads.setMatrixAt(i, _m4.compose(_v.set(c.x + (c.tx - c.x) * f, arcOf(f), c.z + (c.tz - c.z) * f), _q, _s.setScalar(i % 3 ? 0.8 : 1.4))); }
+    else X.beads.setMatrixAt(i, zero());
+  }
+  X.beads.instanceMatrix.needsUpdate = true;
+  for (let i = 0; i < 5; i++) {
+    const k = c.cans[i];
+    if (i === 4) { if (st === 'wind') { _v.set(1, 0.95 + 1.5, 0.35); m.g.localToWorld(_v); X.cans.setMatrixAt(4, _m4.compose(_v, _q.identity(), _s.setScalar(1.25))); } else X.cans.setMatrixAt(4, zero()); continue; }   // the one in his claw
+    if (!k) { X.cans.setMatrixAt(i, zero()); continue; }
+    _e.set(k.spin, 0, k.spin * 0.7 + (k.state === 'rest' ? Math.sin(clock * 9 + i) * 0.12 : 0)); const fade = k.state === 'rest' && k.t > CRABK.CAN_LIFE - 1.2 && Math.sin(clock * 30) > 0 ? 0.7 : 1;
+    X.cans.setMatrixAt(i, _m4.compose(_v.set(k.x, k.y, k.z), _q.setFromEuler(_e), _s.setScalar(1.25 * fade)));
+  }
+  X.cans.instanceMatrix.needsUpdate = true;
+  const ln = X.lane; ln.visible = st === 'aim' || st === 'dash';
+  if (ln.visible) { const len = c.lane + CRABK.BR * 2; ln.position.set((c.fx + c.tx) / 2, 0.07, (c.fz + c.tz) / 2); ln.rotation.z = Math.atan2(-c.dz, c.dx); ln.scale.set(len, CRABK.BR * 2, 1); ln.material.opacity = st === 'aim' ? 0.35 + 0.25 * Math.abs(Math.sin(clock * 9)) : 0.22; }
+  X.waves.forEach((w, i) => { const wv = c.waves[i]; w.visible = !!wv; if (wv) { w.position.set(wv.x, 0.25, wv.z); w.scale.set(wv.r, wv.r, 6); } });
+  for (let i = 0; i < CRABK.SHIELD; i++) {
+    if (i >= c.shield) { X.junk.setMatrixAt(i, zero()); continue; }
+    const a = clock * (st === 'wind3' ? 5 : 1.6) + i * 6.283 / CRABK.SHIELD, r = CRABK.SHIELD_R * (st === 'magnet' ? 1 + Math.max(0, c.t) * 2.5 : 0.86); _e.set(clock * 2 + i, i, clock + i);
+    X.junk.setMatrixAt(i, _m4.compose(_v.set(c.x + Math.cos(a) * r, 1.3 + Math.sin(clock * 3 + i * 1.7) * 0.5 + (st === 'magnet' ? Math.max(0, c.t) * 4 : 0), c.z + Math.sin(a) * r), _q.setFromEuler(_e), _s.setScalar(1.15)));
+  }
+  X.junk.instanceMatrix.needsUpdate = true;
+  for (let i = 0; i < 5; i++) { if (open) { const a = clock * (st === 'hit' ? 9 : 3) + i * 1.257; _e.set(clock * 3, a, 0); X.stars.setMatrixAt(i, _m4.compose(_v.set(c.x + Math.cos(a) * 1.5, c.y + c.h + 1.1 + Math.sin(a * 2) * 0.15, c.z + Math.sin(a) * 1.5), _q.setFromEuler(_e), _s.setScalar(0.26))); } else X.stars.setMatrixAt(i, zero()); }
+  X.stars.instanceMatrix.needsUpdate = true;
+  X.hop = Math.max(0, X.hop - dt); X.crowd.position.y = Math.abs(Math.sin(X.hop * 9)) * 0.45 * Math.min(1, X.hop);
+  if (mode !== 'play') return;
+  const bar = crabBar(); bar.hidden = !(c.hp > 0 && st !== 'wait'); document.getElementById('crabFill').style.width = (c.hp / c.maxHp * 100) + '%';
+  if (W.kit && W.kit.slurping && c.shield > 0 && Math.random() < 0.5) burst(c.x + (pl.x - c.x) * Math.random(), 1.2 + Math.random(), c.z + (pl.z - c.z) * Math.random(), 0xffd740, 1, 1.5);
+  if (sorry && !X.said2 && c.t < CRABK.SORRY - 3.3 && c.t > 0) { X.said2 = true; showTip('🦀 "I only wanted somebody to snip-snap HELLO to."', 3.4); }
+  if (X.confetti > 0) { X.confetti -= dt; X.conT -= dt; if (X.conT <= 0) { X.conT = 0.12; const a = Math.random() * 6.283, r = 2 + Math.random() * 5; burst(pl.x + Math.cos(a) * r, 3 + Math.random() * 3, pl.z + Math.sin(a) * r, [0xff4081, 0xffeb3b, 0x69f0ae, 0x40c4ff, 0xff8a65][Math.floor(Math.random() * 5)], 9, 4); } }
+}
+function crabEvent(type, d) {   // from onEvent (p12): true if it was one of his
+  if (type.slice(0, 4) !== 'crab') return false;
+  const c = W.crab, X = G.crab, pl = W.player; if (!c || !X) return true;
+  const inHand = toyInHand(), pick = (id, n) => (inHand === id ? '' : touchUI ? '  (Pick the ' + TOYS[id].name + '!)' : '  (Key ' + n + ' picks the ' + TOYS[id].name + '.)');
+  switch (type) {
+    case 'crabEnter': sfx.crabSnip(); cam.shake = 0.6; burst(c.x, 0.5, c.z, 0xffa726, 40, 8); fxRing(c.x, 0.1, c.z, 0xffa726, 6); X.hop = 2;
+      showMsg('🦀 JUNKYARD PINCH! 🦀', 2.2); showTip(progress.pinch ? '🦀 "Ahoy, matey! A play-fight? SNIP SNAP!"' : '🦀 "Ahoy! This is MY scrap heap! Snip snap, SNIP SNAP!"', 4.5); break;
+    case 'crabPhase':
+      if (d === 1) showTip('He lobs CANS! Step out of the red ring. Then BONK a can back at him: ' + TOYWORD + '!' + pick('bonk', 1), 7);
+      if (d === 2) { showMsg('CLAW HAT!', 1.8); showTip('🦀 "You can\'t bop my head NOW!"   Blow a BUBBLE at his claws: ' + TOYWORD + '!' + pick('bubble', 2), 7); }
+      if (d === 3) { sfx.crabMagnet(); showMsg('MAGNET HAT!', 1.8); showTip('🦀 "My MAGNET HAT sticks junk all over me!"   HOLD ' + TOYWORD + ': SLURP it off!' + pick('slurp', 3), 7); }
+      break;
+    case 'crab':
+      if (d === 'wind' || d === 'aim' || d === 'wind3') sfx.crabSnip();
+      if (d === 'magnet' && c.seen.length && crabPhase(c) === 3) { sfx.crabMagnet(); burst(c.x, 6, c.z, 0x7df9ff, 20, 6); }
+      if (d === 'dizzy') { sfx.crabDizzy(); showMsg("He's DIZZY! Jump on his head!", 2.4); X.hop = 1.5; }
+      if (d === 'tired') { sfx.crabDizzy(); showMsg(crabPhase(c) === 2 ? 'He peeks out! Jump on his head!' : "He's puffed out! Jump on his head!", 2.4); }
+      if (d === 'sorry') { sfx.crabSorry(); showTip('🦀 "Sorry, matey! Snip snap means HELLO in crab. Nobody ever snips hello back."', 3.4); burst(c.x, 2, c.z, 0xffd740, 60, 9); hud(); }
+      if (d === 'friend') { sfx.check(); X.confetti = 5; X.hop = 4; showMsg('🧡 NEW FRIEND: JUNKYARD PINCH! 🧡', 2.6); showTip('Robo went SNIP SNAP right back! Pinch is moving to Moon Base!', 6); }
+      break;
+    case 'crabToss': sfx.crabToss(); break;
+    case 'crabCan': sfx.crabCan(); burst(d.x, 0.3, d.z, 0xdfe6f2, 10, 3); break;
+    case 'crabCanPop': burst(d.x, 0.5, d.z, 0xffffff, 8, 2); break;
+    case 'crabBonk': sfx.crabBonk(); burst(d.x, d.y, d.z, 0xffd740, 16, 5); showMsg('BONK! Right back at him!', 1.2); break;
+    case 'crabCanHit': sfx.crabCan(); cam.shake = 0.4; burst(c.x, c.h, c.z, 0xffd740, 24, 6); fxRing(c.x, c.h, c.z, 0xffd740, 3); break;
+    case 'crabNope': sfx.crabClang(); if (X.tipT < clock) { X.tipT = clock + 4; showTip(d === 'bonk' ? 'CLONK! His shell is too hard. BONK a CAN at him!' : 'POP! Bubbles are for when his claws are on his head.', 3); } break;
+    case 'crabCharge': sfx.crabCharge(); break;
+    case 'crabStop': sfx.land(); burst(c.x, 0.3, c.z, 0xffa726, 12, 4); break;
+    case 'crabBubble': sfx.crabBloop(); burst(c.x, c.h + 1, c.z, 0x9fe8ff, 24, 5); showMsg('BLOOP! Up goes his claw!', 1.4); showTip('🦀 "Hee hee hee! That tickles!"', 3); break;
+    case 'crabClank': sfx.crabClang(); cam.shake = 0.5; burst(c.x, 1.5, c.z, 0x7df9ff, 18, 7); showMsg('CLANK! Jump the ring!', 1); break;
+    case 'crabSlurp': sfx.crabSlurp(); burst(c.x, 1.5, c.z, 0xffd740, 6, 4); if (c.shield === CRABK.SHIELD - 1) showMsg('SLUUURP!', 1); break;
+    case 'crabClang': sfx.crabClang(); showMsg(c.guard ? 'CLANG! His claws are in the way!' : c.shield > 0 ? 'CLANG! Too much junk on him!' : 'BOING! Not yet!', 1.2); break;
+    case 'crabEasy': showTip('Pinch is getting puffed out. He slows down a little...', 4); break;
+    case 'crabHit': sfx.crabHit(); cam.shake = 0.6; X.hop = 2.5; burst(c.x, c.h + 0.5, c.z, 0xffd740, 34, 8); burst(c.x, c.h + 0.5, c.z, 0xff8a65, 20, 6); fxRing(c.x, c.h + 0.2, c.z, 0xffd740, 5);
+      showMsg((c.pounded ? 'SUPER BONK! ' : 'BONK! ') + (d > 0 ? d + ' more!' : 'YOU DID IT!!!'), 1.8); showTip('🦀 "Yo ho ho... I see stars! Pretty stars!"', 2.4); break;
+    case 'crabRocket': sfx.rocket(); showMsg('Jump in the rocket! 🚀', 2.5); break;
+  }
+  return true;
+}
+// ---------- DUSTY at his side and her dust clouds: drawing, words and sounds (the logic is p04h-dusty) ----------
+// syncDusty(dt, pl) is called from syncToys (r04); it builds what it needs the first time in each level (G.dusty). Her model is Moon Base's own
+// (hubDusty and the duster hat of r07, two draws); a whirl over her head while she helicopters, a "?" when she has a hint to offer; every dust
+// cloud of the level is one instanced draw. dustyEvent(type, d) is called from onEvent (p12) for every event and only adds.
+const DUSTY_FACE = '<svg class="kp-dusty" viewBox="0 0 64 64"><path d="M32 22 L32 13" stroke="#d7e0ea" stroke-width="5" stroke-linecap="round"/><circle cx="32" cy="10" r="9" fill="#ff7ac0"/><circle cx="25" cy="8" r="5" fill="#ffa6d8"/><circle cx="39" cy="8" r="5" fill="#ffa6d8"/><ellipse cx="32" cy="40" rx="24" ry="21" fill="#4dd0e1" stroke="#fff" stroke-width="3"/><ellipse cx="32" cy="38" rx="17" ry="10" fill="#1b2340"/><ellipse cx="32" cy="38" rx="6" ry="7" fill="#b2ff59"/><circle cx="34" cy="35" r="2" fill="#fff"/><circle cx="13" cy="48" r="4" fill="#ff8fc0"/><circle cx="51" cy="48" r="4" fill="#ff8fc0"/></svg>';
+const dustyMats = {};
+function buildDusty() {
+  const D = initDusty(), X = G.dusty = { on: D.on, t: 0, lean: 0, rot: D.face, spin: 0, y: D.y, heli: 0 }; if (!D.on) return X;
+  const g = X.g = new THREE.Group(), body = X.body = new THREE.Group(); g.add(body);
+  const b = new THREE.Mesh(hubGeo('dusty', hubDusty), hubMat); b.castShadow = true; body.add(b);
+  X.pom = new THREE.Mesh(hubGeo('pom', () => { const p = new THREE.Group(); HUB_HATS.duster(p); return hubBake(p); }), hubMat); X.pom.castShadow = true; X.pom.position.y = 0.94; body.add(X.pom);
+  if (!dustyMats.whirl) {
+    dustyMats.whirl = new THREE.MeshBasicMaterial({ vertexColors: true, transparent: true, opacity: 0.55, side: THREE.DoubleSide, depthWrite: false });
+    dustyMats.puff = new THREE.MeshStandardMaterial({ color: 0xe9e1f4, roughness: 1, emissive: 0x8d7fb0, emissiveIntensity: 0.35, transparent: true, opacity: 0.93 });
+    const c = document.createElement('canvas'); c.width = c.height = 128; const x = c.getContext('2d');
+    x.fillStyle = '#fff'; x.beginPath(); x.arc(64, 56, 50, 0, 7); x.fill(); x.beginPath(); x.moveTo(44, 96); x.lineTo(64, 126); x.lineTo(84, 96); x.fill(); x.lineWidth = 8; x.strokeStyle = '#ff5fb0'; x.beginPath(); x.arc(64, 56, 46, 0, 7); x.stroke();
+    x.fillStyle = '#ff2d8a'; x.font = 'bold 84px sans-serif'; x.textAlign = 'center'; x.textBaseline = 'middle'; x.fillText('?', 64, 62);
+    dustyMats.ask = new THREE.SpriteMaterial({ map: new THREE.CanvasTexture(c), transparent: true, depthTest: false, depthWrite: false });
+  }
+  X.whirl = new THREE.Mesh(hubGeo('dwhirl2', () => { const q = new THREE.RingGeometry(0.1, 0.5, 8, 1, 0, 1.1); q.rotateX(-Math.PI / 2); return triBuf().add(q, 0xffb3e0, 0, 0, 0, 1, 1, 1, 0, 0, 0).add(q, 0xffd9f0, 0, 0, 0, 1, 1, 1, 0, 2.094, 0).add(q, 0xffb3e0, 0, 0, 0, 1, 1, 1, 0, 4.189, 0).done(); }), dustyMats.whirl); X.whirl.position.y = 1.62; X.whirl.visible = false; body.add(X.whirl);
+  X.ask = new THREE.Sprite(dustyMats.ask); X.ask.scale.set(1.5, 1.5, 1); X.ask.visible = false; X.ask.renderOrder = 9; G.root.add(X.ask);
+  g.scale.setScalar(1.2); G.root.add(g);
+  // the dust clouds: seven puffs each, one draw for all of them
+  X.puffs = []; D.clouds.forEach(c => { const rnd = seedRand(40 + c.i * 7); for (let i = 0; i < 7; i++) { const a = i / 6 * 6.283, q = i === 6 ? 0 : 0.55; X.puffs.push({ c, x: Math.cos(a) * q * c.r, y: (i === 6 ? 0.95 : 0.5 + rnd() * 0.35) * c.r * 0.8, z: Math.sin(a) * q * c.r, s: c.r * (i === 6 ? 0.62 : 0.4 + rnd() * 0.16), ph: rnd() * 6 }); } });
+  if (X.puffs.length) { X.im = new THREE.InstancedMesh(geo.s, dustyMats.puff, X.puffs.length); X.im.frustumCulled = false; G.root.add(X.im); }
+  return X;
+}
+function syncDusty(dt, pl) {
+  if (!G || !W) return; const X = G.dusty && G.dusty.world === W ? G.dusty : buildDusty(); X.world = W; if (!X.on) return;
+  const D = W.dusty; X.t += dt;
+  const sw = D.swish > 0, fly = D.fly, ch = D.cheer > 0;
+  let q = D.face - X.rot; q = Math.atan2(Math.sin(q), Math.cos(q)); X.rot += q * Math.min(1, dt * (D.state === 'sweep' ? 20 : 9));
+  X.heli += ((fly ? 1 : 0) - X.heli) * Math.min(1, dt * 8); X.lean += ((Math.min(1, D.speed / 9) * (fly ? 0.42 : 0.2)) - X.lean) * Math.min(1, dt * 8);
+  X.y += (D.y - X.y) * Math.min(1, dt * (fly ? 30 : 18));
+  const hop = D.hop > 0 ? Math.sin((1 - D.hop / 0.28) * Math.PI) * 0.38 : 0, cheer = ch ? Math.abs(Math.sin(D.cheer * 9)) * 0.55 : 0, bob = fly ? Math.sin(X.t * 5) * 0.09 + 0.12 : Math.abs(Math.sin(X.t * 6)) * 0.03, peer = D.state === 'peer' ? 0.5 : 0;
+  X.g.position.set(D.x, X.y + hop + cheer + bob, D.z); X.g.rotation.y = X.rot + (ch ? D.cheer * 14 : 0);
+  X.body.rotation.x = X.lean + peer + (D.gasp > 0 ? Math.sin(X.t * 40) * 0.06 : 0); X.body.rotation.z = sw ? Math.sin(X.t * 22) * 0.2 : Math.sin(X.t * 2.3) * 0.04;
+  const sq = 1 + Math.sin(X.t * 3.1) * 0.03 + (D.hop > 0 ? 0.16 : 0) + cheer * 0.2 - (D.gasp > 0.9 ? 0.2 : 0); X.body.scale.set(1 / Math.sqrt(sq), sq, 1 / Math.sqrt(sq));
+  X.spin += dt * (fly ? 34 : sw ? 24 : 0); X.pom.rotation.y = fly || sw ? X.spin : Math.sin(X.t * 3) * 0.35; X.pom.rotation.z = fly ? 0 : sw ? Math.sin(X.t * 20) * 0.5 : D.state === 'hint' ? -0.5 + Math.sin(X.t * 6) * 0.2 : Math.sin(X.t * 2.2) * 0.1;
+  X.pom.scale.set(1 + X.heli * 0.25, 1 + Math.sin(X.t * 5) * 0.08 - X.heli * 0.1, 1 + X.heli * 0.25);
+  X.whirl.visible = X.heli > 0.05; X.whirl.rotation.y = -X.spin * 1.3; X.whirl.scale.setScalar(0.5 + X.heli * 0.6); dustyMats.whirl.opacity = 0.55;
+  if (fly && mode === 'play' && Math.random() < dt * 14) burst(D.x, X.y + 0.1, D.z, 0xffd0ee, 1, 1.2);
+  if (D.state === 'sweep' && D.sweep && D.sweep.t > 0 && Math.random() < dt * 40) burst(D.sweep.x + (Math.random() - 0.5) * D.sweep.r, D.sweep.y + 0.5, D.sweep.z + (Math.random() - 0.5) * D.sweep.r, 0xf3ecff, 2, 4);
+  const h = D.hint, ask = !!h && !h.told && D.state === 'hint'; X.ask.visible = ask; if (ask) { X.ask.position.set(D.x, X.y + 2.5 + Math.sin(X.t * 4) * 0.12, D.z); const s = 1.5 + Math.sin(X.t * 6) * 0.1; X.ask.scale.set(s, s, 1); }
+  if (h && D.state === 'hint' && mode === 'play' && Math.random() < dt * 9) { const f = Math.random(); burst(D.x + (h.nx - D.x) * f, D.y + 1 + (h.ny - D.y) * f + Math.sin(f * Math.PI) * 1.6, D.z + (h.nz - D.z) * f, 0xff9ad0, 1, 0.6); }   // a sparkle arc from her duster to the way on
+  if (X.im) { X.puffs.forEach((p, i) => { const c = p.c, k = c.gone ? 0 : c.k, w = 1 + Math.sin(X.t * 1.7 + p.ph) * 0.07, sp = c === D.sweep && c.t > 0 ? c.t * 9 : 0, ca = Math.cos(sp), sa = Math.sin(sp);
+      X.im.setMatrixAt(i, _m4.compose(_v.set(c.x + (p.x * ca - p.z * sa) * (0.4 + 0.6 * k), c.y + p.y * k + Math.sin(X.t * 1.3 + p.ph) * 0.06, c.z + (p.x * sa + p.z * ca) * (0.4 + 0.6 * k)), _q.identity(), _s.set(p.s * k * w, p.s * k * 0.82 / w, p.s * k * w))); });
+    X.im.instanceMatrix.needsUpdate = true; }
+}
+const DUSTY_HINTS = { jump: '{DUSTY} This way! {JUMP}', hover: '{DUSTY} Big gap! HOLD {JUMP}', spring: '{DUSTY} The red spring! BOING!', wait: '{DUSTY} Wait... then {JUMP}', bubble: '{DUSTY} {TOY} a bubble! BOUNCE! {JUMP}', slurp: '{DUSTY} Goo! HOLD {TOY}' };
+function dustyEvent(type, d) {
+  const chat = (t, secs) => { if (tipT <= 0) showTip(t, secs); };   // her chatter never talks over a tip that is up
+  switch (type) {
+    case 'dustySees': sfx.swish(); chat('{DUSTY} Dust! I\'ll sweep it!', 2.6); break;
+    case 'dustSwept': sfx.swish(); sfx.cheer(); burst(d.x, d.y + 0.8, d.z, 0xf3ecff, 26, 6); burst(d.x, d.y + 0.8, d.z, 0xff9ad0, 14, 5); fxRing(d.x, d.y + 0.15, d.z, 0xffb3e0, d.r * 1.6); showMsg('SWISH, SWISH! ✨', 1.3); chat('{DUSTY} All clean!', 2.2); break;
+    case 'dustyCheer': burst(d.x, d.y + 1.2, d.z, 0xff9ad0, 8, 3); break;
+    case 'dustyGasp': sfx.gasp(); break;
+    case 'dustyHintUp': burst(d.x, d.y + 1.6, d.z, 0xffffff, 8, 2); break;
+    case 'dustyHint': sfx.swish(); showTip(DUSTY_HINTS[d.kind] || DUSTY_HINTS.jump, 7); break;
+    case 'dustyPop': burst(d.x, d.y + 0.6, d.z, 0xffd0ee, 14, 4); break;
+  }
+}
 // ---------- move the 3D stuff to match the world ----------
 let roboMesh = null, roboLook = null, roboGold = false, clock = 0;
 function ensureRobo() {
@@ -3902,7 +4579,26 @@ function arrowInput() {   // arrows -> a direction in the world, measured from t
 let coinRun = 0, coinT = -9;   // coins taken in quick succession
 let msgT = 0, tipT = 0, mode = 'title', selLevel = 0, doneT = 0, hoverTipShown = false;
 function showMsg(t, secs = 1.6) { $('msg').textContent = t; $('msg').style.opacity = 1; msgT = secs; }
-function showTip(t, secs = 6) { $('tip').textContent = t; $('tip').style.opacity = 1; tipT = secs; }
+// A tip is a few words and PICTURES of what to press (B20): {JUMP} {BOP} {DASH} {TOY} {RUN} are drawn as the game's own round touch button (its colour, its word,
+// and four dots that show where it sits under the right thumb), as a keycap on a keyboard, or as the pad's button when a pad is connected; {DUSTY} is her face.
+// tipWords() (p04c) still turns the tokens into words for anything that is not the tip pill, and marks them so the pill draws them all the same.
+const TIP_KEYS = { JUMP: ['south', 'SPACE', '#43a047', 'A', '#43a047'], BOP: ['east', 'X', '#e53935', 'B', '#e53935'], DASH: ['west', '⇧', '#fb8c00', 'X', '#1e88e5'], TOY: ['north', 'F', '#d81b9a', 'Y', '#f9a825'] };
+const TIP_WORDS = { JUMP: 'JUMP', SPACE: 'JUMP', BOP: 'BOP', X: 'BOP', DASH: 'DASH', SHIFT: 'DASH', TOY: 'TOY', F: 'TOY' };
+let tipPics = 0;   // pictures in the tip that is up (telemetry)
+function tipPic(k) {
+  if (k === 'DUSTY') return DUSTY_FACE;
+  const pad = !touchUI && navigator.getGamepads && [...navigator.getGamepads()].some(Boolean);
+  if (k === 'RUN') return touchUI ? '<span class="kp kp-stick" data-k="RUN"><b></b></span>' : '<span class="kp kp-key" data-k="RUN">←↑→</span>';
+  const q = TIP_KEYS[k]; if (!q) return '';
+  if (touchUI) return '<span class="kp kp-touch" data-k="' + k + '" style="background:' + q[2] + '">' + k + '<i class="kp-at">' + ['north', 'west', 'east', 'south'].map(s => '<b' + (s === q[0] ? ' style="background:' + q[2] + ';outline:2px solid #fff"' : '') + '></b>').join('') + '</i></span>';
+  if (pad) return '<span class="kp kp-pad" data-k="' + k + '" style="background:' + q[4] + '">' + q[3] + '</span>';
+  return '<span class="kp kp-key' + (k === 'JUMP' ? ' kp-wide' : '') + '" data-k="' + k + '">' + q[1] + '</span>';
+}
+function tipHtml(t) {
+  const esc = String(t).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+  return esc.replace(/\u2063([A-Z]+)\u2063/g, (m, w) => TIP_WORDS[w] ? tipPic(TIP_WORDS[w]) : w).replace(/\{(JUMP|BOP|DASH|TOY|RUN|DUSTY)\}/g, (m, k) => tipPic(k));
+}
+function showTip(t, secs = 6) { const e = $('tip'); e.innerHTML = tipHtml(t); tipPics = e.querySelectorAll('.kp, .kp-dusty').length; e.style.opacity = 1; tipT = secs; }
 function hud() {
   if (W.hub) hubHud(); else $('hudLeft').textContent = '🪙 ' + W.coinsGot + ' / ' + W.coins.length;
   $('hudLevel').textContent = W.L.emoji + ' ' + W.L.name;
@@ -3917,6 +4613,8 @@ onEvent = (type, d) => {
   const pl = W.player;
   if (mode !== 'play') return;
   if (W.hub && hubEvent(type, d)) return;   // Moon Base: r07-hub-draw
+  if (crabEvent(type, d)) return;   // Junkyard Pinch's fight: r08-pinch-draw
+  dustyEvent(type, d);   // Dusty and her dust clouds add their words and sounds (r09-dusty-draw)
   midEvent(type, d);   // the middle worlds add their own words and sounds (r06-mid-draw)
   switch (type) {
     case 'coin': saveMid(); d.fly = COIN_FLY; coinRun = W.t - coinT < 0.9 && W.t >= coinT ? coinRun + 1 : 0; coinT = W.t; sfx.coin(coinRun); burst(d.x, d.y, d.z, 0xffd54f, 10, 3); hud(); break;
@@ -3954,7 +4652,7 @@ onEvent = (type, d) => {
 let titlePick = -1;   // what ENTER means: -1 = PLAY (Moon Base), 0.. = straight into that world
 function buildLevelButtons() {
   const box = $('levels'); box.innerHTML = ''; box.hidden = !savedGame() && progress.unlocked < 2;   // a brand-new player sees one button
-  const cols = ['#43a047', '#039be5', '#e64a19', '#8e24aa', '#5e35b1', '#ef6c00'];
+  const cols = ['#43a047', '#039be5', '#e64a19', '#8e24aa', '#5e35b1', '#ef6c00', '#e5482b'];
   LEVELS.forEach((L, i) => {
     const b = document.createElement('button'), locked = i >= progress.unlocked;
     b.className = 'lvl' + (locked ? ' locked' : ''); b.style.background = cols[i];
@@ -3975,7 +4673,7 @@ let askNewT = 0;
 function showNewAsk() { $('newBtn').hidden = !savedGame(); $('newBtn').className = 'small' + (askNewT > 0 ? ' ask' : ''); $('newBtn').textContent = askNewT > 0 ? 'START OVER?' : 'NEW GAME'; }
 function newGame() {
   askNewT = 0;
-  progress = { unlocked: 1, best: {}, won: !!progress.won, mid: {}, bolts: progress.bolts || 0, shop: progress.shop || {}, shopOff: progress.shopOff || {}, doors: 1 }; saveProgress();
+  progress = { unlocked: 1, best: {}, won: !!progress.won, mid: {}, bolts: progress.bolts || 0, shop: progress.shop || {}, shopOff: progress.shopOff || {}, doors: 1, pinch: !!progress.pinch }; saveProgress();
   selLevel = 0; sfx.click(); startHub();
 }
 function pickNew() { if (!savedGame()) return; wakeAudio(); if (askNewT > 0) newGame(); else { askNewT = 3; sfx.click(); showNewAsk(); } }
@@ -4048,7 +4746,7 @@ function startLevel(i, fresh = false) {   // fresh: from its first island even i
   newWorld(i); const back = resumeMid(); buildLevel(); snapCamera(0); cam.flagYaw = 0;
   $('pause').hidden = true; $('title').hidden = true; $('done').hidden = true; $('hud').hidden = false;
   hud(); showMsg(W.L.emoji + ' ' + W.L.name, 2);
-  showTip(W.L.tip.replace('SPACE', JUMPWORD) + (i === 0 ? '  Hold ' + JUMPWORD + ' to hover!' : ''), 7);
+  showTip(W.L.tip.replace('SPACE', '{JUMP}'), 7);
   if (W.boss) showMsg('GIANT KING GLOOP!', 2.5);
   if (back) showTip('Welcome back! Your ' + W.coinsGot + ' coins ' + (W.checks.includes(W.check) ? 'and your flag 🚩 ' : '') + 'waited for you.', 5);
 }
@@ -4056,7 +4754,7 @@ function showDone() {
   mode = 'done'; doneT = 0.4; $('hud').hidden = true; $('bossbar').hidden = true; $('done').hidden = false; $('tip').style.opacity = 0; $('msg').style.opacity = 0; msgT = 0;
   const last = W.li === LEVELS.length - 1, king = !!W.boss, next = LEVELS[W.li + 1];   // King Gloop's win screen (trophy, secret code) shows after the boss, wherever he is in the list
   $('doneTitle').textContent = king ? '🏆 YOU BEAT GIANT KING GLOOP! 🏆' : '🚀 LEVEL DONE! 🚀';
-  $('doneText').textContent = '🪙 You got ' + W.coinsGot + ' of ' + W.coins.length + ' coins!' + (W.bits && W.bits.length ? '  🌟 ' + bitsGot() + ' of ' + W.bits.length + ' Golden Bits!' : '') + (king ? '  You won a trophy!' : '') + (last ? (king ? '' : '  You flew through the whole ' + W.L.name + '!') : '  Next: ' + next.emoji + ' ' + next.name);
+  $('doneText').textContent = '🪙 You got ' + W.coinsGot + ' of ' + W.coins.length + ' coins!' + (W.bits && W.bits.length ? '  🌟 ' + bitsGot() + ' of ' + W.bits.length + ' Golden Bits!' : '') + (king ? '  You won a trophy!' : '') + (last ? (king ? '' : (W.crab ? '  Junkyard Pinch is your friend now. Snip snap!' : '  You flew through the whole ' + W.L.name + '!')) : '  Next: ' + next.emoji + ' ' + next.name);
   $('nextBtn').hidden = last; $('nextBtn').textContent = last ? '' : next.emoji + ' NEXT ▶'; donePick = 0; showDonePick();
   $('secretCode').hidden = !king;   // 🕵️ secret code for the Decoder Ring in the book
   if (king) codeSeen('blast');
@@ -4080,7 +4778,7 @@ function loop(now) {
     }
     if (hubPending !== null) startLevel(hubPending);   // he has walked through a star gate
     if (doneT > 0 && W.done) { doneT -= dt; if (doneT <= 0) showDone(); }
-    if (W.L.hover && !hoverTipShown && Math.hypot(W.player.x - W.L.hover[0], W.player.z - W.L.hover[2]) < 5) { hoverTipShown = true; showTip('Big gap! HOLD ' + JUMPWORD + ' to hover with your jet boots!', 6); }
+    if (W.L.hover && !hoverTipShown && Math.hypot(W.player.x - W.L.hover[0], W.player.z - W.L.hover[2]) < 5) { hoverTipShown = true; showTip('{DUSTY} Big gap! HOLD {JUMP} = jet boots!', 6); }
   } else dashHit = toyHit = false;
   if (mode === 'title') {
     cam.yaw = 0.12 + Math.sin(clock * 0.16) * 0.42;   // sways over Moon Base, Earth and the gates always in sight
@@ -4207,6 +4905,15 @@ requestAnimationFrame(loop);
     // the middle worlds (p04g-mid): crystals rung / in the level, Burp Bubbles and times burped, times he touched the lava, the arena's stage (1..3, 4 = the party), balconies out, BOING pads up
     def('chimes', () => midInit().chimed, 0); def('chimesTotal', () => midInit().chimes.length, 0); def('burps', () => midInit().burps.length, 0); def('burped', () => midInit().burped, 0); def('hots', () => midInit().hots, 0);
     def('arena', () => midInit().arena, 0); def('balconies', () => W.plats.filter(p => p.hid === 7 && p.on).length, 0); def('pads', () => W.springs.filter(s => s.pad && s.y > -1).length, 0);
+    // Junkyard Pinch (p05b-pinch): his fight in level 7, and whether he is a friend (he then lives in Moon Base: hubPinch)
+    def('crab', () => !!crabInit(), false); def('crabState', () => (W.crab ? W.crab.state : null)); def('crabPhase', () => (W.crab ? crabPhase(W.crab) : null)); def('crabHp', () => (W.crab ? W.crab.hp : null)); def('crabBops', () => (W.crab ? W.crab.maxHp - W.crab.hp : null));
+    def('crabDizzy', () => !!(W.crab && crabOpen(W.crab)), false); def('crabX', () => (W.crab ? W.crab.x : null)); def('crabZ', () => (W.crab ? W.crab.z : null)); def('crabShield', () => (W.crab ? W.crab.shield : null)); def('crabCans', () => (W.crab ? W.crab.cans.length : null));
+    def('crabUsed', () => (W.crab ? Object.keys(W.crab.used).filter(k => W.crab.used[k] > 0).sort().join(' ') : null)); def('crabMiss', () => (W.crab ? W.crab.miss : null)); def('crabSeen', () => (W.crab ? W.crab.seen.join('') : null));
+    def('pinchFriend', () => !!progress.pinch, false); def('hubPinch', () => (W.hubs && W.hubs.pinch ? W.hubs.pinch.state : null)); def('hubPinchBops', () => (W.hubs && W.hubs.pinch ? W.hubs.pinch.bops : null));
+    // Dusty (p04h-dusty): where she is and what she is doing, how far from him, her hint (null | { kind, told }), dust clouds left, swept, pictures in the tip that is up
+    def('dusty', () => { const D = initDusty(); return D.on ? { x: D.x, y: D.y, z: D.z, state: D.state, fly: D.fly } : null; }); def('dustyDist', () => { const D = initDusty(), p = W.player; return D.on ? Math.hypot(D.x - p.x, D.y - p.y, D.z - p.z) : null; });
+    def('dustyHint', () => { const h = initDusty().hint; return h ? { kind: h.kind, told: h.told, x: h.x, z: h.z } : null; }); def('dust', () => initDusty().clouds.filter(c => !c.gone).length, 0); def('dustSwept', () => initDusty().swept, 0);
+    def('tipPics', () => (+document.getElementById('tip').style.opacity > 0 ? [...document.getElementById('tip').querySelectorAll('.kp, .kp-dusty')].map(e => e.getAttribute('data-k') || 'DUSTY') : []), []); def('gooPlugs', () => W.springs.filter(s => s.goo > 0).length, 0);
     window.__rj = rj;
 
     const enter = (i) => { const u = progress.unlocked; progress.unlocked = Math.max(u, i + 1); try { startLevel(i, true); } finally { progress.unlocked = u; } };
