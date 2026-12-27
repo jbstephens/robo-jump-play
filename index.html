@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
 <title>Robo Jump 3D</title>
 <script src="lib/three.min.js"></script>
-<script>TOUCHPAD = { dpad: true, stick: true, big: true, south: [' ', 'JUMP'], east: ['x', 'BOP'], west: ['Shift', 'DASH'], shoulder: 'Shift' };</script>
+<script>TOUCHPAD = { dpad: true, stick: true, big: true, south: [' ', 'JUMP'], east: ['x', 'BOP'], west: ['Shift', 'DASH'], north: ['f', 'TOY'], shoulder: 'Shift', shoulderL: 'r' };</script>
 <script src="lib/touchpad.js"></script>
 <style>
   html, body { margin: 0; height: 100%; overflow: hidden; background: #0b0830; font-family: 'Arial Rounded MT Bold', 'Trebuchet MS', sans-serif; color: #fff; }
@@ -18,6 +18,15 @@
   #hud button { pointer-events: auto; }
   #hud .left { display: flex; flex-direction: column; gap: 8px; align-items: flex-start; }
   #hudBits { font-size: 22px; letter-spacing: 3px; }
+  #hudBolts { font-size: 22px; }
+  #toyBtn { pointer-events: auto; touch-action: none; position: relative; width: 104px; height: 104px; border-radius: 30px; border: 4px solid #fff; background: radial-gradient(circle at 50% 35%, #8f6bff, #3a1a90); box-shadow: 0 5px 0 rgba(0,0,0,.35); cursor: pointer; padding: 0; text-shadow: 0 2px 0 rgba(0,0,0,.6); }
+  #toyBtn svg { position: absolute; left: 14px; top: 4px; width: 70px; height: 70px; }
+  #toyBtn .key { position: absolute; right: -10px; top: -10px; min-width: 24px; padding: 2px 6px; border-radius: 12px; background: #ffeb3b; color: #3a1a70; font: bold 18px 'Arial Rounded MT Bold', sans-serif; text-shadow: none; }
+  #toyBtn .grow { position: absolute; left: 12px; right: 12px; bottom: 10px; height: 13px; border-radius: 8px; border: 2px solid #fff; background: rgba(0,0,0,.45); overflow: hidden; }
+  #toyBtn .grow i { display: block; height: 100%; background: linear-gradient(#fff59d, #ffb300); }
+  #toyBtn.pop { animation: toyPop .5s; }
+  @keyframes toyPop { 0% { transform: scale(.7) rotate(-14deg); } 50% { transform: scale(1.25) rotate(8deg); } 100% { transform: none; } }
+  body.no-toy #tp .tp-north { display: none; }   /* no TOY button until he has a toy */
   #msg { left: 0; right: 0; top: 24%; text-align: center; font-size: 54px; font-weight: bold; color: #ffeb3b; transition: opacity .3s; }
   #tip { left: 50%; transform: translateX(-50%); bottom: calc(20px + env(safe-area-inset-bottom)); width: max-content; max-width: max(260px, calc(100vw - 500px)); box-sizing: border-box; text-align: center; font-size: 24px; color: #fff;
          background: rgba(20,10,60,.72); border: 3px solid rgba(255,255,255,.5); border-radius: 22px; padding: 8px 20px; opacity: 0; transition: opacity .3s; }   /* below Robo, between the thumbs */
@@ -31,6 +40,7 @@
   .screen h1 { font-size: clamp(44px, 9vw, 92px); margin: 0; color: #ffeb3b; text-shadow: 0 6px 0 #e65100, 0 10px 18px rgba(0,0,0,.5); letter-spacing: 2px; }
   .screen h2 { font-size: clamp(30px, 6vw, 56px); margin: 0; color: #ffeb3b; text-shadow: 0 4px 0 #e65100; }
   .screen p { font-size: 24px; margin: 0; text-shadow: 0 3px 0 rgba(0,0,0,.5); }
+  #doneText { background: rgba(30,16,70,.78); padding: 8px 18px; border-radius: 18px; max-width: 92vw; }   /* readable over a white cloud island (cycle 3 touch run) */
   .big { font: inherit; font-size: 34px; font-weight: bold; color: #fff; background: linear-gradient(#69f0ae, #00c853); border: 4px solid #fff; border-radius: 26px; padding: 12px 34px; box-shadow: 0 6px 0 #1b5e20; cursor: pointer; }
   .big:active { transform: translateY(4px); box-shadow: 0 2px 0 #1b5e20; }
   .small { font: inherit; font-size: 24px; color: #fff; background: rgba(40,20,110,.75); border: 3px solid #fff; border-radius: 18px; padding: 6px 14px; cursor: pointer; }
@@ -57,11 +67,11 @@
   #fade { position: fixed; inset: 0; background: #fff; opacity: 0; pointer-events: none; z-index: 15; transition: opacity .25s; }
 </style>
 </head>
-<body>
+<body class="no-toy">
 <canvas id="game"></canvas>
 
 <div id="hud" class="ui" hidden>
-  <div class="left"><div class="pill" id="hudLeft">🪙 0</div><div class="pill" id="hudBits" hidden></div></div>
+  <div class="left"><div class="pill" id="hudLeft">🪙 0</div><div class="pill" id="hudBits" hidden></div><div class="pill" id="hudBolts" hidden></div><button id="toyBtn" hidden></button></div>
   <div class="right"><div class="pill" id="hudLevel">Grass Islands</div>
     <button class="small" id="musicBtn">🎵</button><button class="small" id="homeBtn">🏠</button></div>
 </div>
@@ -82,7 +92,7 @@
   </div>
   <div class="row"><button class="big" id="playBtn">▶ PLAY</button><button class="small" id="newBtn">🆕 NEW GAME</button></div>
   <div id="newAsk"></div>
-  <p class="help">Arrows = run &nbsp; SPACE = jump (HOLD it to hover!) &nbsp; SHIFT = rocket dash &nbsp; X = BOP<br>
+  <p class="help">Arrows = run &nbsp; SPACE = jump (HOLD it to hover!) &nbsp; SHIFT = rocket dash &nbsp; X = BOP &nbsp; F = use your toy (R = next toy)<br>
     Q / E or drag the screen = spin the camera &nbsp; ← → = pick your look &nbsp; G = gold &nbsp; M = music</p>
 </div>
 
@@ -144,7 +154,7 @@ function cycleLook(d) { lookSel = (lookSel + d + LOOKS.length) % LOOKS.length; i
 
 let progress = { unlocked: 1, best: {} };   // how many levels are open, best coins per level
 function loadProgress() { try { const s = JSON.parse(localStorage.getItem('roboJump3D') || '{}'); const obj = o => o && typeof o === 'object' && !Array.isArray(o) ? o : {};
-  if (s && s.unlocked) progress = { unlocked: Math.max(1, Math.min(LEVELS.length, Math.floor(+s.unlocked) || 1)), best: obj(s.best), won: !!s.won, mid: obj(s.mid), bits: obj(s.bits) }; } catch (_) {} }
+  if (s && s.unlocked) progress = { unlocked: Math.max(1, Math.min(LEVELS.length, Math.floor(+s.unlocked) || 1)), best: obj(s.best), won: !!s.won, mid: obj(s.mid), bits: obj(s.bits), toys: cleanToys(s.toys), toy: s.toy, bolts: Math.max(0, Math.floor(+s.bolts) || 0) }; } catch (_) {} }
 function saveProgress() { try { localStorage.setItem('roboJump3D', JSON.stringify(progress)); } catch (_) {} }
 
 // A level left half way (🏠, a reload, a closed iPad) waits: progress.mid[level] = { name, n: coins in the level, check: flag number or -1, got: [coin numbers], hp: the boss's }
@@ -153,6 +163,7 @@ function saveMid() {
   const got = [], check = W.checks.indexOf(W.check); W.coins.forEach((c, i) => { if (c.got) got.push(i); });
   if (!progress.mid) progress.mid = {};
   progress.mid[W.li] = { name: W.L.name, n: W.coins.length, check, got }; if (W.boss) progress.mid[W.li].hp = W.boss.hp;
+  if (W.buttons.some(b => b.on)) progress.mid[W.li].btn = W.buttons.filter(b => b.on).map(b => b.i);   // BONK buttons already bonked: their islands stay (p04d)
   saveProgress();
 }
 function midOf(li) {   // null if there is none, or if the level has been rebuilt since
@@ -162,6 +173,7 @@ function midOf(li) {   // null if there is none, or if the level has been rebuil
 function resumeMid() {   // put the fresh world W back to how it was left; true if anything was waiting
   const m = midOf(W.li); if (!m) return false;
   for (const i of m.got) if (W.coins[i] && !W.coins[i].got) { W.coins[i].got = true; W.coinsGot++; }
+  if (Array.isArray(m.btn)) for (const i of m.btn) if (W.buttons[i]) pressButton(W.buttons[i], true);
   if (W.checks[m.check]) { for (let i = 0; i <= m.check; i++) W.checks[i].hit = true; W.check = W.checks[m.check]; W.player = newPlayer(W.check); }
   const b = W.boss; if (b && m.hp >= 0 && m.hp < b.maxHp) { b.hp = m.hp; if (b.hp <= 0) { b.state = 'hit'; b.t = 0.6; } }   // already beaten: straight to his rocket
   return true;
@@ -211,6 +223,8 @@ const GRASS = toyCoins({ name: 'Grass Islands', emoji: '🌱', theme: 'grass', s
     P(11, 2.2, -58, 2.2, { opt: 1 }),       // a little island off the path, in plain sight
     P(-6, 7.2, -125.5, 2.2, { opt: 1 }),    // hidden underneath the high path
     P(17, 2.2, -88.5, 2.5, { opt: 1 }),     // a coin stash across a wide gap: a long jump (or a brave hover)
+    ...[[0.3, 2.3, -70], [-0.8, 2.7, -75], [-0.8, 2.7, -80.2], [0.6, 2.4, -85]].map(q => P(q[0], q[1], q[2], 1.8, { opt: 1, hid: 0 })),   // folded up until the BONK button by flag 2 is bonked: a bridge past the moving island
+    ...[[-10.4, 12.4, -127], [-11.2, 13.4, -132.2], [-10.4, 14.5, -137.4], [-9, 15.5, -142.4], [-7, 16.2, -147.4]].map(q => P(q[0], q[1], q[2], 1.7, { opt: 1, hid: 1 })),   // the button by flag 4: stairs past both moving islands
   ],
   coins: [...line([0, 1, -3], [0, 1, -6], 3), ...ring([0, 0, -12.5], 2.5, 6), ...line([1.5, 1.8, -16.5], [3.5, 2.2, -18.5], 2), ...ring([4, 1.2, -29.5], 2.2, 5), ...line([2, 2.5, -33], [0.5, 2.7, -34.5], 2), ...ring([-1, 1.5, -37], 1.6, 6),
     ...line([-1, 3, -42], [-1, 3, -44], 3), ...line([1, 3.4, -49.5], [3, 3.8, -51.5], 3), ...ring([5, 2.2, -54], 1.8, 4), ...line([5, 3.6, -58], [5, 3.6, -60], 3), ...ring([5, 2.2, -64], 1.1, 5),
@@ -223,15 +237,17 @@ const GRASS = toyCoins({ name: 'Grass Islands', emoji: '🌱', theme: 'grass', s
     ...ring([0, 19.5, -251], 2.6, 8), ...line([-3.4, 21.5, -250], [-3.4, 25.5, -250.6], 3), ...line([-3, 26.5, -252.8], [1.5, 31, -253], 3), ...line([3, 31, -253.6], [-1.5, 35.5, -254], 3),
     ...line([-3, 35.5, -254.6], [1.5, 40, -255], 3), ...line([2.4, 40, -257.2], [1.5, 44, -258.8], 3), ...ring([0, 42, -261], 3.6, 8),
     [-7.5, 18.5, -158.5], [-9.6, 19.8, -164], [-9.2, 20.8, -169.5], [-7, 19.7, -175], [-3.5, 18.3, -180],       // along the rail
-    ...ring([-9.6, 3.4, -5], 1.4, 4), ...ring([11, 2.2, -58], 1.3, 3), ...ring([17, 2.2, -88.5], 1.5, 6), ...line([-6.8, 8.2, -126.5], [-5.2, 8.2, -126.5], 3)],
-  enemies: [E(4, 1.2, -29.5, 2, 0), E(5, 2.2, -88.5, 2.4, 0), E(5, 7, -106, 0, 2), E(-1.6, 16.5, -182, 0, 2.2, 1.3), E(1.6, 16.5, -182, 0, 2.2, 1.7), E(0, 16.5, -218.5, 2.6, 0, 1.2)],
+    ...ring([-9.6, 3.4, -5], 1.4, 4), ...ring([11, 2.2, -58], 1.3, 3), ...ring([17, 2.2, -88.5], 1.5, 6), ...line([-6.8, 8.2, -126.5], [-5.2, 8.2, -126.5], 3), ...line([0.3, 3.5, -70], [-0.8, 3.9, -80.2], 7), ...line([-11.2, 14.6, -132.2], [-9, 16.7, -142.4], 5)],
+  enemies: [E(4, 1.2, -29.5, 2, 0), E(5, 2.2, -88.5, 2.4, 0), E(5, 7, -106, 0, 2), E(-1.6, 16.5, -182, 0, 2.2, 1.3), E(1.6, 16.5, -182, 0, 2.2, 1.7), E(0, 16.5, -218.5, 2.6, 0, 1.2), E(0, 0, -13.4, 2.4, 0, 1.1)],   // the last one is on the second island: the first to meet the BONK Glove
   springs: [S(5, 2.2, -99.3), S(-0.6, 7, -115), S(-6, 7.2, -124.6), S(4, 12, -139.4), S(-3.4, 19.5, -250), S(-4.2, 24, -253), S(4.1, 28.5, -253.6), S(-4.1, 33, -254.6), S(2.6, 37.5, -257)],
   checks: [C(-4.1, 1.5, -38.4), C(7.6, 2.2, -65.2), C(2.2, 2.2, -90.5), C(-8.4, 12, -121.4), C(-5.6, 16.5, -155.9), C(-2.8, 16.5, -183.2), C(2.8, 16.5, -210.6), C(4, 19.5, -249), C(3.4, 28.5, -251.4)],
   goal: [0, 42, -263.5],
   bits: [[11, 3.5, -58], [-9.6, 4.9, -5], [-6, 8.5, -127]],
   toys: [toy('crate', 3.2, 0, 3.6, 3), toy('crate', -4.4, 0, -1.2, 3), toy('bush', 4.6, 0, -2.8, 1), toy('bush', -3, 0, 4.4, 1), toy('shroom', 5, 0, 1.6, 1), toy('bush', 2.6, 0, -13.6, 1),
     toy('shroom', 1.4, 1.5, -39, 1), toy('crate', 7.4, 2.2, -62.6, 3), toy('bell', 7, 2.2, -86.6, 3), toy('shroom', 3.2, 2.2, -86), toy('bush', 7.2, 7, -107.4, 1), toy('crate', -4, 12, -121.6, 3),
-    toy('crate', -0.6, 16.5, -155.9, 3), toy('bush', 2.6, 16.5, -183.6, 1), toy('crate', -2.6, 16.5, -211, 3), toy('bush', -3.6, 19.5, -247.6, 1), toy('shroom', 3.4, 19.5, -253.6, 1), toy('bell', -3.6, 42, -259, 3)],
+    toy('crate', -0.6, 16.5, -155.9, 3), toy('bush', 2.6, 16.5, -183.6, 1), toy('crate', -2.6, 16.5, -211, 3), toy('bush', -3.6, 19.5, -247.6, 1), toy('shroom', 3.4, 19.5, -253.6, 1), toy('bell', -3.6, 42, -259, 3), toy('crate', -1.7, 0, -4.6), toy('crate', 1.8, 0, -5)],
+  gifts: [{ toy: 'bonk', at: [0, 0, -1.2] }], buttons: [{ at: [-1.6, 3.2, -66.6], face: [3.4, -64.6] }, { at: [0, 13.4, -122.8], face: [-6, -120] }],
+  toyTips: [{ at: [0, 0, -10], r: 2.6, toy: 'bonk', text: 'A Gloopy! Look at him and press {TOY}: BONK!' }, { at: [3.4, 2.2, -64.6], r: 2.2, toy: 'bonk', text: 'A BONK BUTTON! Look at it and press {TOY}!' }, { at: [-4.4, 12, -120.4], r: 1.8, toy: 'bonk', text: 'Another BONK BUTTON! {TOY}!' }],
   tips: [{ at: [4, 0.6, -21], r: 3.5, text: 'A Gloopy! Jump on his head, or spin with {BOP}!' }, { at: [5, 2.2, -64], r: 3, text: 'The yellow island moves. Hop on when it comes!' },
     { at: [5, 2.2, -98], r: 3, text: 'Red springs go BOING! Hold {JUMP} to float down.' }, { at: [-3, 16.5, -154.5], r: 3, text: 'Lily pads sink! Keep hopping.' },
     { at: [0, 16.5, -182], r: 3.5, text: 'The windmill islands go round and round. Hop on one!' }, { at: [0, 16.5, -209.5], r: 3.5, text: 'All aboard the big island! Jump through the coin hoops!' },
@@ -256,19 +272,23 @@ const LEVELS = [
             B(0, 11, -126, 4, 8, { ice: 1 }), B(0, 10, -136.5, 4, 8, { ice: 1 }), P(0, 9, -148, 6),                                                        // 17-19 the big ice slide down to the rocket
             P(14, 8, -92, 2.2, { opt: 1 }),         // a little island in plain sight beside flag 4
             P(-13.5, 12, -117, 2.5, { opt: 1 }),    // across a wide gap from flag 5: a long jump
-            P(8, 7.5, -104, 2.2, { opt: 1 })],      // hidden underneath the high ice island, a hop from the lift when it is down
+            P(8, 7.5, -104, 2.2, { opt: 1 }),       // hidden underneath the high ice island, a hop from the lift when it is down
+            P(-14.2, 11.6, -35.5, 2.6, { opt: 1 }), P(-5.3, 12, -116.2, 1.5, { opt: 1, hid: 0 }), P(-9, 12, -117.2, 1.5, { opt: 1, hid: 0 })],   // high up beside flag 1: only a bounce on a bubble gets him there
     coins: [...line([0, 1, -8], [0, 1, -12], 3), ...ring([0, 1.5, -17], 1.7, 5), ...line([-5, 4, -27], [-5, 8, -27], 3), ...ring([-5, 6, -35], 1.8, 5),
             ...line([-5, 9, -39], [-5, 9, -44], 4), ...ring([1, 5.5, -55], 2.8, 6), ...line([8, 7, -59], [8, 7, -61], 2), ...line([12, 8, -64], [15, 8, -67], 3),
             ...line([14, 8, -72.5], [14, 8, -77.5], 4), ...ring([14, 7.5, -84], 1.6, 4), ...line([12, 9.4, -85.5], [10, 9.6, -87.5], 2), ...ring([8, 8, -89], 1.2, 4),
             ...line([8, 9, -96], [8, 13, -96], 3), ...ring([8, 12, -103], 1.7, 5), ...line([6, 13, -110], [1, 13, -110], 4), ...ring([0, 12, -117], 2.2, 6),
             ...line([0, 12, -123.5], [0, 12, -129], 4), ...line([0, 11, -133.5], [0, 11, -139.5], 4), ...ring([0, 9, -148], 3.4, 8),
             [6.2, 14.2, -123.5], [8, 14.3, -127], [8.8, 13.9, -131], ...hoop([9, 13.5, -135], 1.5, 6), [7.8, 12.9, -138.5], [5, 11.8, -143],     // along the rail, through a ring of coins
-            ...ring([14, 8, -92], 1.2, 3), ...ring([-13.5, 12, -117], 1.4, 5), ...line([7.2, 8.5, -104.6], [8.8, 8.5, -104.6], 2)],
+            ...ring([14, 8, -92], 1.2, 3), ...ring([-13.5, 12, -117], 1.4, 5), ...line([7.2, 8.5, -104.6], [8.8, 8.5, -104.6], 2),
+            [-10.8, 9.4, -35.2], [-11, 10.8, -35.3], [-11.2, 12.4, -35.4], ...ring([-14.2, 11.6, -35.5], 1.6, 8)],     // up there by flag 1: a bubble, a bounce and a double jump
     enemies: [E(1, 5.5, -55, 0, 2.6), E(14, 7, -66, 2, 0, 1.2), E(14, 7, -75, 0, 2.4, 1.2), E(-2.4, 9, -147, 0, 2.6, 1.3), E(2.4, 9, -149, 0, 2.6, 1.7)],
     springs: [], checks: [C(-5, 6, -34), C(3.4, 5.5, -57), C(11.6, 7, -68), C(6.2, 8, -90.8), C(-2.2, 12, -119)], goal: [0, 9, -151], hover: [-5, 6, -38],
     bits: [[14, 9.3, -92], [-13.5, 13.3, -117], [8, 8.8, -104]],
     toys: [toy('crate', 3, 0, 1.6, 3), toy('crate', -3.2, 0, -1, 3), toy('shroom', -1.8, 5.5, -57.2, 1), toy('crate', 3.4, 5.5, -53, 3), toy('crate', 16.4, 7, -64.4, 3),
-      toy('bell', 9.8, 8, -90.4, 3), toy('crate', 2.4, 12, -115.4, 3), toy('crate', -4, 9, -150, 3), toy('bell', 4, 9, -150.4, 3)],
+      toy('bell', 9.8, 8, -90.4, 3), toy('crate', 2.4, 12, -115.4, 3), toy('crate', -4, 9, -150, 3), toy('bell', 4, 9, -150.4, 3), toy('crate', -14.4, 11.6, -35.7)],
+    gifts: [{ toy: 'bubble', at: [0, 0, -1.4] }, { toy: 'bonk', at: [2.2, 0, -1.8] }], buttons: [{ at: [-5, 13.3, -121], face: [0, -117] }],     // a toy he should have by now is always waiting at the start of a level
+    toyTips: [{ at: [-6.4, 6, -35.4], r: 1.8, toy: 'bubble', text: 'Coins way up there! Blow a bubble with {TOY}, BOUNCE on it, then {JUMP} again!' }, { at: [1, 5.5, -51.6], r: 1.4, toy: 'bubble', text: 'Blow a bubble at the Gloopy. Up he floats! Bounce on him!' }],
     tips: [{ at: [1, 5.5, -55], r: 3, text: 'Press {DASH} to rocket DASH! It pops crates too.', moves: 1 }, { at: [8, 8, -89], r: 2.6, text: 'The lift again! Wait for it, then ride it up.' },
       { at: [8, 12, -103], r: 2.6, text: 'This ice island slides away! Hop on when it comes.' }, { at: [-2.4, 12, -117], r: 1.6, text: 'A Golden Bit, far away! {DASH} then {JUMP} is a LONG JUMP!', moves: 1 },
       { at: [0, 12, -119.5], r: 1.6, text: 'The big ice slide! Whee! Or jump on the rail and GRIND.' }],
@@ -285,20 +305,24 @@ const LEVELS = [
             P(-1.6, 11.5, -131.5, 2.2, { move: [0, 0, -18, 9], opt: 1 }),   // the convoy's little rock
             P(19, 2, -42, 2.2, { opt: 1 }),           // a little island in plain sight beside flag 1
             P(11.5, 10, -112, 2.2, { opt: 1 }),       // up high beside flag 4: a pound bounce (or a double jump)
-            P(0, -1.5, 12, 2.5, { opt: 1 })],         // hidden behind and below where he starts
+            P(0, -1.5, 12, 2.5, { opt: 1 }),
+            P(2.8, 7.8, -86, 1.7, { opt: 1, hid: 0 }), P(7.6, 8.8, -90.6, 1.7, { opt: 1, hid: 0 }), P(12.4, 9.8, -93, 2.6, { opt: 1, hid: 0 })],         // hidden behind and below where he starts
     coins: [...line([0, 1, -12], [0, 1, -16], 3), ...ring([0, 0, -23], 2, 5), ...line([6, 2.5, -28], [12, 3.5, -33], 3), ...ring([12, 2, -42], 2.8, 6),
             ...line([10, 3, -50], [6, 3, -50], 3), ...line([4, 5, -60], [4, 8, -63], 3), ...ring([-4, 7, -70], 2.4, 5), ...line([-4, 8, -76], [-4, 8, -78], 2),
             ...line([-4, 8, -90], [-4, 8, -96], 3), ...ring([-4, 7, -102], 1.5, 4), ...line([-2, 8, -108.5], [3, 8, -108.5], 3), ...ring([5, 7, -115.5], 2.2, 5),
             ...line([5, 9.5, -118.5], [5, 13, -120.5], 3), ...ring([5, 11.5, -123], 1.6, 4), ...hoop([5, 13.3, -136], 1.6, 6), ...hoop([5, 13.3, -144], 1.6, 6), ...ring([5, 11.5, -158], 3.4, 8),
             ...line([-1.6, 12.6, -136], [-1.6, 12.6, -148], 4),
             [12.4, 10.6, -124], [14, 12.4, -133], [13.4, 13.6, -142], [10.4, 13.8, -149],     // along the rail
-            ...ring([19, 2, -42], 1.2, 3), ...ring([11.5, 10, -112], 1.2, 4), ...ring([0, -1.5, 12], 1.4, 4)],
+            ...ring([19, 2, -42], 1.2, 3), ...ring([11.5, 10, -112], 1.2, 4), ...ring([0, -1.5, 12], 1.4, 4),
+            ...hoop([-9.5, 1.5, -23], 1.6, 8), ...hoop([20.5, 0.5, -33], 1.5, 8), ...line([-14.5, 8, -78], [-12.5, 8, -82], 6), ...ring([12.4, 9.8, -93], 1.6, 8)],     // hung out over the lava, where only the Super Slurper reaches
     enemies: [E(12, 2, -42, 2.6, 0, 1.6), E(-4, 7, -70, 0, 2.2, 1.6), E(-4, 7, -80, 2.5, 0, 1.4), E(-4, 7, -102, 1.6, 0, 1.2), E(5, 11.5, -131.6, 1.9, 0, 1.1),
               E(2.6, 11.5, -157, 0, 2.6, 1.3), E(7.4, 11.5, -159, 0, 2.6, 1.7)],
     springs: [S(4, 2, -58.5), S(5, 7, -117.4), S(0, -1.5, 10.4)], checks: [C(12, 2, -40), C(-4, 7, -69), C(-7.2, 7, -81), C(2.6, 7, -116.6), C(7, 11.5, -122)], goal: [5, 11.5, -161],
     bits: [[19, 3.3, -42], [11.5, 11.3, -112], [0, -0.2, 12]],
     toys: [toy('crate', 3, 0, 1.4, 3), toy('crate', -3.2, 0, 0.6, 3), toy('bell', 14.6, 2, -43.6, 3), toy('crate', -6.4, 7, -71, 3), toy('shroom', 7.4, 7, -114, 1),
       toy('crate', 3, 11.5, -122, 3), toy('crate', 1, 11.5, -160, 3), toy('bell', 9.2, 11.5, -160.4, 3)],
+    gifts: [{ toy: 'slurp', at: [0, 0, -1.4] }, { toy: 'bonk', at: [2.4, 0, -1.4] }, { toy: 'bubble', at: [-2.4, 0, -1.6] }], buttons: [{ at: [2.2, 8.2, -82.4], face: [-4, -80] }],
+    toyTips: [{ at: [0, 0, -23], r: 2.8, toy: 'slurp', text: 'Coins over the lava! Look at them and HOLD {TOY}: SLUUURP!' }, { at: [12, 2, -39.6], r: 1.6, toy: 'slurp', text: 'HOLD {TOY} on a Gloopy and tickle him silly!' }],
     tips: [{ at: [-4, 7, -80], r: 3.5, text: 'More rocks to ride! Wait for each one to come.' },
       { at: [7, 7, -114.6], r: 2.2, text: 'Way up there! {JUMP}, press {BOP} in the air to POUND, then {JUMP} as you land: BIG BOUNCE!', moves: 1 },
       { at: [5, 11.5, -123], r: 2.6, text: 'All aboard the rock convoy! Bop the Gloopy who got on first.' }],
@@ -313,10 +337,11 @@ const LEVELS = [
             P(19, 2, -36, 2.5, { move: [0, 0, -6, 4] }), P(19, 2, -48, 3), P(19, 3, -58, 2.5, { blink: [2.6, 1, 0] }), P(13, 3, -65, 4),                      //  7-10 flags 2 and 3
             B(13, 3.8, -72.5, 3, 3, { blink: [2.4, 1.1, 0] }), B(13, 4.6, -78.5, 3, 3, { blink: [2.4, 1.1, 1.2] }), B(13, 5.4, -84.5, 3, 3, { blink: [2.4, 1.1, 2.4] }), P(13, 6.2, -92, 3.5),   // 11-14 blinking stairs, flag 4
             P(13, 6.2, -99.5, 2.5, { move: [-8, 0, 0, 5] }), B(5, 6.2, -106, 3.5, 3.5, { blink: [2.6, 1, 0.5] }), P(5, 6.2, -113.5, 3.5),                     // 15-17 a rock to a blinker, flag 5
-            B(0, 7, -119.5, 3, 3, { blink: [2.6, 1, 0] }), B(-5, 7.8, -122.5, 3, 3, { blink: [2.6, 1, 0.9] }), B(-8.5, 8.6, -127.5, 3, 3, { blink: [2.6, 1, 1.8] }),
-            B(-10, 9.4, -134, 3.2, 3.2, { blink: [2.6, 1, 2.7] }), P(-10, 10, -143, 6),                                                                        // 18-22 the long blinking staircase, the rocket
+            B(0, 7, -119.5, 3, 3, { blink: [2.6, 1, 0] }), B(-5, 7.8, -122.5, 3, 3, { blink: [2.6, 1, 1.5] }), B(-8.5, 8.6, -127.5, 3, 3, { blink: [2.6, 1, 3] }),
+            B(-10, 9.4, -134, 3.2, 3.2, { blink: [2.6, 1, 0.9] }), P(-10, 10, -143, 6),                                                                        // 18-22 the long blinking staircase, the rocket: each step comes on 0.5 s BEFORE the one before it goes (offsets step by 1.5 s; with 0.9 it came 0.1 s after, and a child who waited fell: cycle 3 touch run)
             P(-7, 0, -24, 2.2, { opt: 1 }),                               // a little island in plain sight beside flag 1
-            P(20, 6.2, -92, 2.2, { opt: 1, blink: [1.4, 2.4, 0] })],      // beside flag 4, and hardly ever there
+            P(20, 6.2, -92, 2.2, { opt: 1, blink: [1.4, 2.4, 0] }),
+            ...[[9, 3.6, -71.6], [8.7, 4.4, -77], [9, 5.2, -82.4], [10.2, 5.9, -87.4]].map(q => P(q[0], q[1], q[2], 1.6, { opt: 1, hid: 0 }))],     // a bridge that never blinks: BONK the button by flag 3      // beside flag 4, and hardly ever there
     coins: [...line([0, 1, -7], [0, 1, -20], 5), ...ring([0, 0, -24], 2.2, 5), ...line([6, 2.5, -28], [12, 3.5, -28], 3), ...ring([19, 2, -28], 2.4, 6),
             ...line([19, 3, -38], [19, 3, -44], 3), ...line([19, 4.5, -52], [19, 4.5, -56], 3), ...ring([13, 3, -65], 2.6, 6),
             [13, 4.9, -72.5], [13, 5.7, -78.5], [13, 6.5, -84.5], ...ring([13, 6.2, -92], 2.2, 5), ...line([11, 7.2, -99.5], [6, 7.2, -99.5], 3), ...ring([5, 6.2, -106], 1, 3),
@@ -328,6 +353,8 @@ const LEVELS = [
     bits: [[-7, 1.3, -24], [3, 9, -126], [20, 7.5, -92]],
     toys: [toy('crate', 3, 0, 1.4, 3), toy('crate', -3.2, 0, 0.6, 3), toy('bell', 21, 2, -29.6, 3), toy('crate', 16, 3, -64, 3), toy('crate', 10.6, 6.2, -90.6, 3),
       toy('shroom', 2.6, 6.2, -112, 1), toy('crate', -14, 10, -145, 3), toy('bell', -6, 10, -145.4, 3)],
+    gifts: [{ toy: 'bonk', at: [2.4, 0, -1] }, { toy: 'bubble', at: [-2.4, 0, -1.4] }, { toy: 'slurp', at: [0, 0, 4.4] }], buttons: [{ at: [7, 4.2, -68], face: [13, -65] }],
+    toyTips: [{ at: [10.8, 3, -65.6], r: 1.8, toy: 'bonk', text: 'Tired of blinking? BONK THE BUTTON with {TOY}!' }],
     tips: [{ at: [13, 3, -65], r: 3, text: 'Blinky stairs! In a pickle? Press {DASH} in the air: AIR DASH!', moves: 1 },
       { at: [13, 6.2, -92], r: 3, text: 'Ride the rock, then hop when the blinky one is solid.' },
       { at: [5, 6.2, -113.5], r: 3, text: 'Stairs that blink... or jump on the rail and GRIND right past!', moves: 1 }],
@@ -339,6 +366,92 @@ const LEVELS = [
     plats: [P(0, 0, 0, 15)], coins: [...ring([0, 0, 0], 12.5, 10)], enemies: [E(-7, -200, 4, 2.5, 0), E(7, -200, -3, 0, 2.5), E(0, -200, -9, 2.5, 0)], springs: [], checks: [], goal: null },
 ];
 
+
+// ---------- Level 6: ROCKET JUNKYARD (a world from Ben's Robo Jump 1). Its idea: MACHINES THAT CARRY HIM. ----------
+// It comes AFTER King Gloop (index 5): saves index levels by number, so nothing is ever put in before the boss; `won` still means King Gloop.
+// New island kinds (logic in p04e-junk, drawing in r05-junk-draw):
+//   belt: [vx, vz]                       a conveyor belt: carries whoever stands on it, in metres a second
+//   carry: [dx, dy, dz, seconds]         a scrap island a magnet picks up WHILE he stands on it and carries there; it comes home when he has left
+//   swing: [cx, cz, R, a0, a1, seconds]  a deck a crane swings to and fro on an arc round its mast
+//   ride: 1                              part of the GIANT rocket: once he stands on it they all rise together (JK.LIFT_H metres), with everything that is on them
+// New level fields: pinch: [x, y, z] and peeks: [[x, y, z], ...] (Junkyard Pinch at the end, and where he peeks out before); cannons: [{ x, y, z, to: [x, y, z], T }]   a launcher tube he walks into by choice; half a second later it fires him along
+//   the shown arc to `to` in T seconds (JUMP, BOP or DASH on the way lets go of the ride).
+function junkArc(c, t) {   // where a shot from cannon c is after t seconds, and how fast
+  const y0 = c.y + 0.5, vx = (c.to[0] - c.x) / c.T, vz = (c.to[2] - c.z) / c.T, vy = (c.to[1] - y0) / c.T + 0.5 * GRAV * c.T;
+  return { x: c.x + vx * t, y: y0 + vy * t - 0.5 * GRAV * t * t, z: c.z + vz * t, vx, vy: vy - GRAV * t, vz };
+}
+const junkArcCoins = (c, n) => Array.from({ length: n }, (_, i) => { const p = junkArc(c, c.T * (0.2 + 0.62 * i / (n - 1))); return [p.x, p.y + 0.6, p.z]; });
+const JUNK_SHOTS = [
+  { x: -4, y: 8.5, z: -171, to: [-4, 10, -198], T: 1.7 },     // the first one, alone
+  { x: -4, y: 10, z: -225, to: [-4, 14, -250], T: 1.6 },      // the chain: each one lands him in the mouth of the next
+  { x: -4, y: 14, z: -250, to: [10, 19, -272], T: 1.6 },
+  { x: 10, y: 19, z: -272, to: [0, 26, -300], T: 1.75 },
+];
+// Everything from the pair of belts on was moved 24 m further out to make room for the DRAWER MACHINE (three decks that slide out of a big machine
+// and back in: islands with `blink`, drawn by r05 as drawers). junkShift does the moving; the drawers are then put in at their own places.
+function junkShift(L, cut, dz) {
+  const mv = o => { if (Array.isArray(o)) { if (o[2] < cut) o[2] += dz; } else if (o && o.z < cut) o.z += dz; };
+  for (const k of ['plats', 'coins', 'enemies', 'springs', 'checks', 'bits', 'toys']) L[k].forEach(mv);
+  mv(L.goal); mv(L.pinch); L.tips.forEach(t => mv(t.at)); L.rails.forEach(r => r.pts.forEach(mv)); L.cannons.forEach(c => { mv(c); mv(c.to); });
+  L.plats.splice(16, 0, B(-4, 10.4, -209, 3.4, 3.4, { blink: [2.6, 1.2, 0] }), B(-4, 10.8, -215, 3.4, 3.4, { blink: [2.6, 1.2, 1.2] }), B(-4, 11.2, -221, 3.4, 3.4, { blink: [2.6, 1.2, 2.4] }), P(-4, 11.2, -228, 3.5));
+  L.checks.splice(7, 0, C(-1.6, 11.2, -227));
+  L.coins.push([-4, 11.5, -209], [-4, 11.9, -215], [-4, 12.3, -221], ...ring([-4, 11.2, -228], 1.9, 5));
+  L.toys.push(toy('crate', -6.2, 11.2, -229.4, 3));
+  L.tips.push({ at: [-4, 10, -203], r: 2.6, text: 'The DRAWER MACHINE! Decks slide out... and back in. Jump when one is out!' });
+  return L;
+}
+const JUNKYARD = toyCoins(junkShift({ name: 'Rocket Junkyard', emoji: '🔩', theme: 'junk', start: [0, 0, 3], fallBelow: 9,
+  tip: 'The Rocket Junkyard! The machines here carry you. Hop on!',
+  plats: [
+    B(0, 0, 0, 12, 12), B(0, 0, -13.5, 4, 13, { belt: [0, -3] }), P(0, 0, -24, 4),                                     //  0-2  a belt that carries him, flag 1
+    B(0, 0.5, -33.6, 4, 11.6, { belt: [0, 2.5] }), P(0, 0.5, -45, 3.5),                                                     //  3-4  a belt that runs the WRONG way, flag 2
+    B(-2, 1, -55, 3.6, 12, { belt: [0, -4.5] }), B(3, 1.5, -66, 12, 3.6, { belt: [3, 0] }), P(13, 1.5, -66.5, 4),          //  5-7  a fast belt that throws him at a sideways one, which sets him down by flag 3
+    P(13, 1.5, -75.5, 2.6, { carry: [-5, 4, -23.5, 5.5] }), P(8, 5.5, -106, 4),                                                 //  8-9  the magnet picks up the island he stands on, flag 4
+    P(9.14, 5.5, -113.87, 2.6, { swing: [16, -118, 8, 2.6, 3.9, 7] }), P(10, 5.5, -131, 4),                             // 10-11 the crane swings a deck, flag 5
+    B(10, 5.5, -141.5, 3.6, 12, { belt: [0, -3.5] }), P(10, 5.5, -150, 2.6, { carry: [-14, 3, -10, 5.5] }), P(-4, 8.5, -168, 4.5),   // 12-14 both: a belt onto a magnet island, flag 6, the first ROCKET LAUNCHER
+    P(-4, 10, -200, 5),                                                                                                 // 15    where it lands him, flag 7
+    B(-6, 10, -212, 3.4, 12, { belt: [0, -4] }), P(-4, 10, -222, 4.2),                                                  // 16-17 two belts side by side going opposite ways, flag 8
+    P(-4, 14, -250, 3), P(10, 19, -272, 3),                                                                             // the launcher chain, up to the GIANT rocket
+    P(0, 26, -302, 4.5, { ride: 1 }), P(-5.06, 27.3, -306.33, 2.2, { ride: 1 }), P(-7.52, 28.6, -310.93, 2.2, { ride: 1 }), P(-5.06, 29.9, -306.33, 2.2, { ride: 1 }),   // its balcony (the last flag) and the ledges round its hull:
+    P(0, 31.2, -304.4, 2.2, { ride: 1 }), P(5.07, 32.5, -306.34, 2.2, { ride: 1 }), P(7.53, 33.8, -310.94, 2.2, { ride: 1 }), P(0, 35.1, -312, 4.6, { ride: 1 }),          // all of them rise with it. The top: the little rocket
+    B(-2.2, 10, -212, 3.4, 12, { belt: [0, 4], opt: 1 }),   // the other belt of the pair, the wrong way, with coins on it
+    P(8, 0.8, -24, 2.2, { opt: 1 }),                        // a little heap in plain sight beside flag 1
+    P(-21.5, 10, -200, 2.5, { opt: 1 }),                    // far out beside flag 7: a long jump and then some
+    P(0, -2.5, 10.5, 2.5, { opt: 1 }),                      // hidden behind and below the start deck
+    P(-9, 2, -40, 1.8, { opt: 1 }), P(1, 7.2, -118.5, 1.8, { opt: 1 }),   // two little heaps beside the way, where somebody is watching
+  ],
+  coins: [...ring([0, 0, 0], 3.5, 6), ...line([0, 1, -9], [0, 1, -18], 4), ...ring([0, 0, -24], 2.4, 5), ...line([0, 1.5, -31], [0, 1.5, -37], 4), ...ring([0, 0.5, -45], 1.8, 5),
+    ...line([-2, 2, -51], [-2, 2, -59], 4), [-0.5, 3.6, -63], ...line([0, 2.5, -66], [7, 2.5, -66], 4), ...ring([13, 1.5, -66.5], 2.4, 5),
+    ...line([12.4, 2.8, -79], [8.6, 6, -96], 4), ...ring([8, 5.5, -106], 2.4, 5), [8.1, 6.6, -118.9], [9.4, 6.6, -122], ...ring([10, 5.5, -131], 2.4, 5),
+    ...line([10, 6.5, -138], [10, 6.5, -145], 4), ...line([7, 7.4, -152.5], [-1, 9.2, -158.5], 4), ...ring([-4, 8.5, -168], 2, 5),
+    ...junkArcCoins(JUNK_SHOTS[0], 7), ...ring([-4, 10, -200], 3.4, 6), ...line([-6, 11, -208], [-6, 11, -214], 4), ...line([-2.2, 11, -207], [-2.2, 11, -215], 5), ...ring([-4, 10, -222], 2, 5),
+    ...junkArcCoins(JUNK_SHOTS[1], 6), ...junkArcCoins(JUNK_SHOTS[2], 6), ...junkArcCoins(JUNK_SHOTS[3], 7), ...ring([0, 26, -302], 3, 6), [-5.06, 28.5, -306.33], [-7.52, 29.8, -310.93], [-5.06, 31.1, -306.33], [0, 32.4, -304.4], [5.07, 33.7, -306.34], [7.53, 35, -310.94], ...ring([0, 35.1, -312], 3.4, 8),
+    [13.6, 7.9, -138], [14.6, 9.2, -146], [12, 10.4, -153], [6, 10.9, -159],     // along the rail
+    ...ring([8, 0.8, -24], 1.3, 3), ...ring([-21.5, 10, -200], 1.5, 6), ...ring([0, -2.5, 10.5], 1.4, 4)],
+  enemies: [E(0, 0, -25.5, 2.2, 0), E(13, 1.5, -68.4, 2.2, 0, 1.3), E(8, 5.5, -107.5, 2.2, 0, 1.2), E(-4, 10, -202.5, 2.8, 0, 1.3)],
+  springs: [S(0, -2.5, 9)],
+  checks: [C(-2.6, 0, -22.4), C(2.2, 0.5, -44), C(15.6, 1.5, -65.2), C(10.6, 5.5, -104.6), C(12.6, 5.5, -129.8), C(-7, 8.5, -166.4), C(-7.4, 10, -198.4), C(-1.2, 10, -220.2), C(2.8, 26, -300.2)],
+  goal: [0, 35.1, -313.8],
+  bits: [[8, 2.1, -24], [-21.5, 11.3, -200], [0, -1.2, 10.5]],
+  toys: [toy('crate', 3.8, 0, 3.6, 3), toy('shroom', -4.6, 0, 4.4, 1), toy('shroom', -1, 10, -196.6, 1), toy('crate', -4.2, 0, 1.4, 3), toy('crate', 4.4, 0, -3.4, 3), toy('crate', -4, 0, -3.8, 3), toy('bell', 2.6, 0, -22, 3), toy('crate', -2.2, 0.5, -46.4, 3),
+    toy('crate', 15.4, 1.5, -68.8, 3), toy('shroom', 10.9, 1.5, -64.3, 1), toy('crate', 5.4, 5.5, -104.6, 3), toy('crate', 7.4, 5.5, -132.4, 3), toy('crate', -1.4, 8.5, -166.2, 3),
+    toy('bell', -0.6, 10, -202.6, 3), toy('crate', -7.6, 10, -202.4, 3), toy('crate', -6.8, 10, -223.6, 3), toy('crate', 2.6, 26, -303.6, 3), toy('bell', 3.4, 35.1, -310.4, 3)],
+  tips: [{ at: [0, 0, -5], r: 2.5, text: 'A conveyor belt! Step on. It carries you!' }, { at: [0, 0, -24], r: 3, text: 'This belt runs the WRONG way. Run hard! Or {DASH}!' },
+    { at: [0, 0.5, -45], r: 3, text: 'A fast one! Jump off the end onto the sideways belt.' }, { at: [13, 1.5, -66.5], r: 3.5, text: 'The magnet island! Stand on it and the GIANT magnet carries you. CLUNK!' },
+    { at: [8, 5.5, -106], r: 3.5, text: 'The crane swings its deck to and fro. Hop on when it comes!' }, { at: [10, 5.5, -131], r: 3.5, text: 'A belt AND a magnet! Or jump on the rail and GRIND.' },
+    { at: [-4, 8.5, -167], r: 3, text: 'A ROCKET LAUNCHER! Walk into the tube... 3, 2, 1, WHOOSH! ({JUMP} lets go.)' },
+    { at: [-7, 10, -200], r: 2, text: 'A Golden Bit, far away! {DASH} then {JUMP}, then {JUMP} again!', moves: 1 },
+    { at: [-4, 10, -221], r: 3, text: 'THREE launchers in a row, all the way to the GIANT rocket! Hold tight!' }],
+  rails: [{ pts: [[12.2, 6.3, -134.5], [13.6, 7, -138], [14.6, 8.3, -146], [12, 9.5, -153], [6, 10, -159], [0.5, 9.8, -163.5]] }],
+  cannons: JUNK_SHOTS,
+  pinch: [-2.9, 26, -303.9],
+  peeks: [[-9, 2, -40], [1, 7.2, -118.5], [-8.6, 13.5, -215]] },   // where Junkyard Pinch peeks out on the way (the third is on top of the drawer machine; these are final places, junkShift leaves them)   // Junkyard Pinch's cameo (LORE: this world's boss by name; his fight is another day's work)
+  -204, -24));
+// a toy he should have by now waits at the start (shown only if he lacks it): the toys lane's `gifts` field
+{ const q = JUNKYARD.start; JUNKYARD.gifts = [{ toy: 'bonk', at: [q[0] + 1.9, q[1], q[2] - 4.2] }, { toy: 'bubble', at: [q[0] - 1.9, q[1], q[2] - 4.2] }, { toy: 'slurp', at: [q[0], q[1], q[2] - 5.2] }]; }
+LEVELS.push(JUNKYARD);
+// A save from before this world existed, with King Gloop already beaten, opens the Junkyard (one wrap; nothing in the save is renamed or removed).
+{ const junkLoad = loadProgress; loadProgress = function () { junkLoad(); try { if (progress.won && progress.unlocked >= 5 && progress.best && progress.best[4] !== undefined && progress.unlocked < LEVELS.length)   /* best[4]: he has finished Boss Planet in THIS game (NEW GAME keeps `won` but clears `best`: B15) */ progress.unlocked = LEVELS.length; } catch (_) {} }; }
 // ---------- the world ----------
 let W = null;                      // everything about the level being played
 let onEvent = () => {};            // the drawing part listens for 'coin', 'jump', 'boing' ...
@@ -362,6 +475,7 @@ function newWorld(li) {
   };
   W.player = newPlayer(W.check);
   initThings();   // Golden Bits, toys, the crowd, new island kinds (p04c-things)
+  initToys();     // the toy in his hand, presents, BONK buttons, bolts (p04d-toys)
   movePlats(0);
   return W;
 }
@@ -371,7 +485,7 @@ function newPlayer(c) {
 }
 
 function platAt(p, t) {   // where an island is at time t, and is it solid?
-  let x = p.x, y = p.y, z = p.z, on = true, warn = false;
+  let x = p.x, y = p.y, z = p.z, on = p.hid === undefined || !!p.out, warn = false;   // hid: folded up until its BONK button is bonked (p04d)
   if (p.move) { const f = ease((t % p.move[3]) / p.move[3]); x += p.move[0] * f; y += p.move[1] * f; z += p.move[2] * f; }
   if (p.blink) { const per = p.blink[0] + p.blink[1], ph = (t + p.blink[2]) % per; on = ph < p.blink[0]; warn = on && ph > p.blink[0] - 0.7; }
   return { x, y, z, on, warn };
@@ -406,7 +520,7 @@ function respawn() {
   emit('respawn');
 }
 
-// inp = { mx, mz: wanted run direction in the world (length 0..1), jump: held, jumpHit, bop, dash: just pressed }
+// inp = { mx, mz: wanted run direction in the world (length 0..1), jump: held, jumpHit, bop, dash, toy: just pressed, toyHeld }
 function step(inp) {
   const pl = W.player;
   W.t += DT;
@@ -422,6 +536,8 @@ function step(inp) {
   }
   updateEnemies();
   updateThings();
+  updateToys(inp);
+  updateJunk(inp);   // the Junkyard's machines (p04e-junk)
   if (W.boss) updateBoss();
   // the goal rocket
   const g = W.goal;
@@ -430,7 +546,7 @@ function step(inp) {
   if (pl.y < W.killY) respawn();
 }
 
-function bopEnemy(e) { e.alive = false; emit('bop', { x: e.cx, y: e.y, z: e.cz }); }
+function bopEnemy(e) { e.alive = false; spawnBolts(e.cx, e.y + 0.6, e.cz, 4); emit('bop', { x: e.cx, y: e.y, z: e.cz }); }
 function poundHit() {
   const pl = W.player; emit('pound');
   for (const e of W.enemies) if (e.alive && Math.hypot(pl.x - e.cx, pl.z - e.cz) < 2.4 && Math.abs(pl.y - e.y) < 1.5) bopEnemy(e);
@@ -440,10 +556,11 @@ function updateEnemies() {
   for (const e of W.enemies) {
     if (!e.alive) {
       if (e.fling) { e.cx += e.fling.x * DT; e.cz += e.fling.z * DT; e.y += e.fling.y * DT; e.fling.y -= GRAV * 0.7 * DT; }   // dashed through: off he spins, dizzy
-      e.squish = Math.min(1, e.squish + DT * (e.fling ? 1.3 : 3)); continue;
+      e.squish = Math.min(1, e.squish + DT * (e.fling ? e.fling.k || 1.3 : 3)); continue;
     }
+    if (e.held) continue;                       // up in a bubble (p04d)
     const len = Math.hypot(e.ax, e.az) * 2 || 1;
-    e.f += e.dir * e.speed * DT / len;
+    if (!(e.still > 0)) e.f += e.dir * e.speed * DT / len;
     if (e.f > 1) { e.f = 1; e.dir = -1; } else if (e.f < 0) { e.f = 0; e.dir = 1; }
     e.cx = e.x - e.ax + e.ax * 2 * e.f; e.cz = e.z - e.az + e.az * 2 * e.f;
     const d = Math.hypot(pl.x - e.cx, pl.z - e.cz), dy = pl.y - e.y;
@@ -454,7 +571,7 @@ function updateEnemies() {
     if (d < 1.0 && dy > -0.8 && dy < 1.2) {
       if ((pl.vy < 0 && dy > 0.35) || pl.pound) {          // jumped on its head: BOP!
         bopEnemy(e); pl.vy = BOP_V; pl.pound = false; pl.jumping = false; stopMoves(pl); refillAir(pl); pl.ground = null;
-      } else hurt(pl, e.cx, e.cz);
+      } else if (!e.dizzy) hurt(pl, e.cx, e.cz);   // dizzy or giggling: harmless
     }
   }
 }
@@ -664,7 +781,7 @@ function grindRail(pl, inp) {
 const bitHad = (li, i) => !!(progress.bits && Array.isArray(progress.bits[li]) && progress.bits[li][i]);
 const bitsGot = () => W.bits ? W.bits.filter(b => b.got).length : 0;
 const CHEERS = ['Beep boop! Go Robo, go!', 'Beep beep! Nice jumping!', 'Boing boing! So bouncy!', 'Beep boop! You found us!', 'Wheee! Do a spin!', 'Beep beep! Keep hopping!', 'Beep boop! Hi Robo!', 'Ting! You are super fast!', 'Beep boop! Almost there!'];
-function tipWords(s) { return s.replace(/\{JUMP\}/g, JUMPWORD).replace(/\{BOP\}/g, touchUI ? 'BOP' : 'X').replace(/\{DASH\}/g, typeof DASHWORD !== 'undefined' ? DASHWORD : 'SHIFT'); }
+function tipWords(s) { return s.replace(/\{JUMP\}/g, JUMPWORD).replace(/\{BOP\}/g, touchUI ? 'BOP' : 'X').replace(/\{DASH\}/g, typeof DASHWORD !== 'undefined' ? DASHWORD : 'SHIFT').replace(/\{TOY\}/g, typeof TOYWORD !== 'undefined' ? TOYWORD : 'F'); }
 function initThings() {   // from newWorld, before the islands are first placed
   const L = W.L, real = LEVELS[W.li] === L;
   W.bits = (L.bits || []).map((b, i) => ({ i, x: b[0], y: b[1], z: b[2], got: real && bitHad(W.li, i) }));
@@ -682,7 +799,7 @@ function initThings() {   // from newWorld, before the islands are first placed
   for (const p of W.plats) { p.y0 = p.y; if (p.orbit) { p.oR = Math.hypot(p.x - p.orbit[0], p.z - p.orbit[1]); p.oA = Math.atan2(p.z - p.orbit[1], p.x - p.orbit[0]); } }
   for (const e of W.enemies) { const p = W.plats.find(q => q.move && q.r && Math.hypot(e.x - q.x, e.z - q.z) < q.r && Math.abs(e.y - q.y) < 0.5); if (p) { e.ride = p; e.ox = e.x - p.x; e.oz = e.z - p.z; } }
 }
-function openToy(t) { t.open = true; t.coins.forEach((i, k) => { const c = W.coins[i]; if (!c.got) { c.y = c.hy; c.auto = 0.22 + k * 0.13; } }); emit('toy', t); }   // its coins burst out, then fly to him one by one
+function openToy(t) { t.open = true; spawnBolts(t.x, t.y + 0.5, t.z, t.k === 'crate' ? 6 : 3); t.coins.forEach((i, k) => { const c = W.coins[i]; if (!c.got) { c.y = c.hy; c.auto = 0.22 + k * 0.13; } }); emit('toy', t); }   // its coins burst out, then fly to him one by one
 function updateThings() {   // once a step, from step(), after the Gloopies
   if (!W.toys) return;
   const pl = W.player, li = W.li;
@@ -739,6 +856,272 @@ function updateThings() {   // once a step, from step(), after the Gloopies
     let floor = Infinity; for (const p of W.plats) if (Math.hypot(p.cx - pl.x, p.cz - pl.z) < 26 + (p.r || p.w / 2) && p.cy < floor) floor = p.cy;
     if (floor < Infinity && pl.y < floor - W.L.fallBelow) respawn();
   }
+}
+// ---------- the TOY WHEEL: the BONK Glove, the Bubble Blooper, the Super Slurper, and bolts (logic only; drawn in r04-toys-draw) ----------
+// In this file a TOY is what he holds in his hand. (W.toys is older and means the crates, bushes, mushrooms and bells of p04c.)
+// Save: progress.toys = { bonk: 12, bubble: 0 } (the toys he has, and how often each did something: that is what makes them grow), progress.toy = the one in
+// his hand, progress.bolts = bolts, added the moment they burst out, so none is ever lost. NEW GAME starts all three over.
+// Level fields: gifts:    [{ toy: 'bonk' | 'bubble' | 'slurp', at: [x, y, z] }]   a present; it is only there while he does not have that toy
+//               buttons:  [{ at: [x, y, z], face: [x, z] }]   a BONK button (middle of it; it looks toward the point `face`). Only the glove reaches it. It
+//                         unfolds, one after the other, every island with hid: <its number in this list>. Those islands are always opt: 1 (never the only way on)
+//               toyTips:  [{ at, r, toy, text }]   like tips, but only once he has that toy; {TOY} is the key or button
+// For other parts: spawnBolts(x, y, z, n), hitThing(t), hasToy(id), toyUsed(id). The toys fire where he FACES: no aim help. Nothing here moves him but a bubble's bounce.
+const TOYS = {
+  bonk:   { name: 'BONK GLOVE',     grow: [8, 30],  reach: [5, 6.2, 7.5], r: [0.85, 1.15, 1.5] },
+  bubble: { name: 'BUBBLE BLOOPER', grow: [6, 20],  r: [1.05, 1.35, 1.7] },
+  slurp:  { name: 'SUPER SLURPER',  grow: [25, 90], reach: [10, 12.5, 15], cos: [0.82, 0.74, 0.64] },
+};
+const TOY_IDS = Object.keys(TOYS);
+const TK = { OUT_V: 34, BACK_V: 24, HOLD: 0.06, BUB_V: 10, BUB_K: 2.4, BUB_LIFE: 7, BUB_MAX: 3, BUB_BOUNCE: 13.5, BUB_SLAM: 17, BOLT_MAX: 60, TICKLE: 0.9 };
+const hasToy = id => !!(progress.toys && Number.isFinite(progress.toys[id]));
+const toysHad = () => TOY_IDS.filter(hasToy);
+const toyInHand = () => hasToy(progress.toy) ? progress.toy : toysHad()[0] || null;
+const toySize = id => { const n = hasToy(id) ? progress.toys[id] : 0, g = TOYS[id].grow; return n >= g[1] ? 2 : n >= g[0] ? 1 : 0; };
+function cleanToys(o) { const r = {}; if (o && typeof o === 'object') for (const id of TOY_IDS) if (Object.prototype.hasOwnProperty.call(o, id)) r[id] = Math.max(0, Math.floor(+o[id]) || 0); return r; }   // a damaged save still boots
+function giveToy(id) { if (!progress.toys) progress.toys = {}; if (!hasToy(id)) progress.toys[id] = 0; progress.toy = id; saveProgress(); }
+function pickToy(id) { if (!hasToy(id) || id === toyInHand()) return; progress.toy = id; saveProgress(); emit('toyPick', id); }
+function nextToy() { const l = toysHad(); if (l.length > 1) pickToy(l[(l.indexOf(toyInHand()) + 1) % l.length]); }
+function toyUsed(id, n = 1) {   // it did something: it grows with use
+  if (!hasToy(id)) return; const was = toySize(id); progress.toys[id] += n; W.kit.dirty = true;
+  if (toySize(id) > was) { W.kit.grow = 1.4; W.kit.grew = id; saveProgress(); }   // said at the end of the step, so nothing talks over it
+}
+
+function initToys() {   // from newWorld
+  const L = W.L;
+  W.kit = { glove: null, cool: 0, want: 0, breath: TK.BUB_MAX, bubbles: [], blow: 0, slurping: false, suck: 0, grow: 0, grew: '', show: 0, showId: '', dirty: false, saveT: 0 };
+  W.bolts = [];
+  W.gifts = (L.gifts || []).map(g => ({ toy: g.toy, x: g.at[0], y: g.at[1], z: g.at[2], got: hasToy(g.toy), t: 9 }));
+  W.buttons = (L.buttons || []).map((b, i) => ({ i, x: b.at[0], y: b.at[1], z: b.at[2], face: Math.atan2(b.face[0] - b.at[0], b.face[1] - b.at[2]), on: false, t: 9 }));
+  W.toyTips = (L.toyTips || []).map(t => Object.assign({ seen: false }, t));
+}
+function pressButton(b, quick) {   // quick: already bonked before he left the level half way
+  if (b.on) return; b.on = true; b.t = quick ? 9 : 0;
+  let k = 0; for (const p of W.plats) if (p.hid === b.i) { p.outAt = quick ? 0 : W.t + 0.3 + 0.28 * k++; if (quick) p.out = true; }
+  if (!quick) { spawnBolts(b.x, b.y, b.z, 8); emit('button', b); if (LEVELS[W.li] === W.L) saveMid(); }
+}
+
+function spawnBolts(x, y, z, n) {   // they burst out, bounce about, then fly to him
+  progress.bolts = (progress.bolts || 0) + n; saveProgress();
+  for (let i = 0; i < n && W.bolts.length < TK.BOLT_MAX; i++) {
+    const a = Math.random() * 6.283, s = 2 + Math.random() * 3.2;
+    W.bolts.push({ x, y: y + 0.2, z, vx: Math.cos(a) * s, vy: 7 + Math.random() * 4.5, vz: Math.sin(a) * s, t: 0, wait: 0.55 + i * 0.05 + Math.random() * 0.15, sp: 5, ph: Math.random() * 6 });
+  }
+}
+function updateBolts(pl) {
+  for (let i = W.bolts.length - 1; i >= 0; i--) {
+    const b = W.bolts[i]; b.t += DT;
+    if (b.t < b.wait) {
+      const was = b.y; b.vy -= 24 * DT; b.x += b.vx * DT; b.y += b.vy * DT; b.z += b.vz * DT;
+      if (b.vy < 0) for (const p of W.plats) if (p.on && was >= p.cy + 0.1 && b.y < p.cy + 0.18 && inside(p, b.x, b.z)) { b.y = p.cy + 0.18; b.vy *= -0.55; b.vx *= 0.7; b.vz *= 0.7; break; }
+    } else {
+      b.sp = Math.min(60, b.sp + 46 * DT);
+      const dx = pl.x - b.x, dy = pl.y + 0.7 - b.y, dz = pl.z - b.z, d = Math.hypot(dx, dy, dz), m = b.sp * DT;
+      if (d < 0.6 + m) { W.bolts.splice(i, 1); emit('bolt'); } else { b.x += dx / d * m; b.y += dy / d * m; b.z += dz / d * m; }
+    }
+  }
+}
+
+function hitThing(t) {   // a toy touches a crate, bush, mushroom or bell. True if it did something
+  if (t.k === 'crate') { if (t.open) return false; openToy(t); return true; }
+  if (t.t > 0) return false;
+  t.t = t.k === 'bell' ? 1.4 : t.k === 'bush' ? 0.6 : 0.5; emit(t.k === 'bush' ? 'rustle' : t.k, t); if (!t.open) openToy(t); return true;
+}
+function flingGloopy(e, dx, dz) {   // BONK: off he spins, dizzy, and bowls over whoever is in his way
+  if (e.held) { const b = e.held; b.e = null; e.held = null; popBubble(b); }
+  const o = W.enemies.indexOf(e) % 2 ? -3.4 : 3.4;                 // a little to one side, so the glove does not hide him
+  e.fling = { x: dx * 7 - dz * o, y: 10.5, z: dz * 7 + dx * o, k: 0.72 }; e.bowl = true; bopEnemy(e);
+  for (const b of W.crowd) if (Math.hypot(b.x - e.cx, b.z - e.cz) < 9 && Math.abs(b.y - e.y) < 3) b.cheer = Math.max(b.cheer, 1.2);
+}
+
+// ----- the BONK Glove -----
+function fireGlove(pl) { W.kit.glove = { dx: Math.sin(pl.face), dz: Math.cos(pl.face), ext: 0, dir: 1, hold: 0, hit: new Set(), n: 0, x: pl.x, y: pl.y + 0.65, z: pl.z }; emit('glove'); }
+function updateGlove(pl) {
+  const g = W.kit.glove; if (!g) return;
+  const s = toySize('bonk'), r = TOYS.bonk.r[s], reach = TOYS.bonk.reach[s];
+  if (g.hold > 0) g.hold -= DT;
+  else if (g.dir > 0) { g.ext += TK.OUT_V * DT; if (g.ext >= reach) { g.ext = reach; g.dir = -1; } }
+  else { g.ext -= TK.BACK_V * DT; if (g.ext <= 0) { W.kit.glove = null; W.kit.cool = 0.05; return; } }
+  g.x = pl.x + g.dx * (0.5 + g.ext); g.y = pl.y + 0.65 + g.ext * 0.05; g.z = pl.z + g.dz * (0.5 + g.ext);
+  const near = (x, y, z, m, h = 1.6) => Math.hypot(x - g.x, z - g.z) < r + m && Math.abs(y - g.y) < h;
+  const bonk = o => { g.hit.add(o); g.hold = TK.HOLD; g.n++; toyUsed('bonk'); emit('bonk', { x: g.x, y: g.y, z: g.z, n: g.n }); };
+  for (const e of W.enemies) if (e.alive && !g.hit.has(e) && near(e.cx, e.y + 0.5, e.cz, 0.55)) { flingGloopy(e, g.dx, g.dz); bonk(e); }
+  for (const t of W.toys) if (!g.hit.has(t) && near(t.x, t.y + (t.k === 'bell' ? 1.1 : 0.5), t.z, t.k === 'bell' ? 0.7 : 0.45)) { if (hitThing(t)) bonk(t); g.hit.add(t); }
+  for (const b of W.buttons) if (!g.hit.has(b) && near(b.x, b.y, b.z, 1, 2.2)) { const was = b.on; g.hit.add(b); g.dir = -1; if (was) emit('boing'); else { pressButton(b); bonk(b); g.hold = 0.12; } }
+  for (const c of W.crowd) if (!g.hit.has(c) && near(c.x, c.y + 0.4, c.z, 0.2)) { g.hit.add(c); c.cheer = 1; }
+  for (const b of W.kit.bubbles) if (!b.e && !g.hit.has(b) && near(b.x, b.y, b.z, b.r * 0.5)) { g.hit.add(b); b.vx = g.dx * 13; b.vz = g.dz * 13; b.sq = 1; emit('bubbleTap', b); }   // the glove sends a bubble sailing
+  const k = W.boss;
+  if (k) {
+    if (g.dir > 0 && k.state !== 'friend' && k.state !== 'sorry' && g.y < k.y + k.h && Math.hypot(k.x - g.x, k.z - g.z) < bossR(k) + r * 0.5) { g.dir = -1; emit('kingBoing', k); }   // too bouncy: his crown is bopped by jumping on it, never by a toy (D12)
+    mopGoo(g.x, g.z, r + 0.8);
+  }
+}
+function mopGoo(x, z, m) { const l = W.boss ? W.boss.puddles : []; for (let i = l.length - 1; i >= 0; i--) if (Math.hypot(l[i].x - x, l[i].z - z) < m) { emit('gooPop', l[i]); l.splice(i, 1); } }
+
+// ----- the Bubble Blooper: three breaths, given back when he stands on the ground -----
+function blowBubble(pl) {
+  const K = W.kit, r = TOYS.bubble.r[toySize('bubble')], ry = 0.9 + (r - 1.05) * 0.25, dx = Math.sin(pl.face), dz = Math.cos(pl.face), air = !pl.ground && !pl.grind;
+  K.cool = 0.3; if (K.breath <= 0) { emit('toyEmpty'); return; }
+  K.breath--; K.blow = 0.35;
+  const free = K.bubbles.filter(b => !b.e); if (free.length >= TK.BUB_MAX) popBubble(free[0]);
+  const b = { x: pl.x + dx * 0.9, y: air ? pl.y - 0.45 - ry : pl.y + ry * 0.95, z: pl.z + dz * 0.9, vx: dx * TK.BUB_V, vz: dz * TK.BUB_V, r, ry, t: 0, life: TK.BUB_LIFE, sq: 1, e: null, used: false };
+  K.bubbles.push(b); emit('bubble', b);
+}
+function popBubble(b) { const l = W.kit.bubbles, i = l.indexOf(b); if (i >= 0) l.splice(i, 1); emit('bubblePop', b); }
+function updateBubbles(pl) {
+  const K = W.kit; if ((pl.ground || pl.grind) && K.cool <= 0) K.breath = TK.BUB_MAX;
+  for (const b of [...K.bubbles]) {
+    b.t += DT; b.sq = Math.max(0, b.sq - DT * 1.6);
+    const e = b.e;
+    if (e) {   // a Gloopy inside: up he goes, giggling, then he hangs there as a bouncy stepping stone, then down
+      const fl = e.ride ? e.ride.cy : b.fy; if (e.ride) { b.x += e.ride.dx; b.z += e.ride.dz; }
+      const left = b.life - b.t, want = fl + b.ry * 0.95 + (left < 0.7 ? 0 : b.t < 1.3 ? 1.5 : 0.3);
+      b.y += (want - b.y) * Math.min(1, DT * 4); e.cx = b.x; e.cz = b.z; e.y = b.y - 0.5;
+    } else {
+      const k = Math.max(0, 1 - TK.BUB_K * DT); b.vx *= k; b.vz *= k; b.x += b.vx * DT; b.z += b.vz * DT;
+      const px = b.x - pl.x, pz = b.z - pl.z, d = Math.hypot(px, pz);
+      if (pl.ground && pl.moving > 1 && d < b.r * 0.6 && b.t > 0.6 && Math.abs(b.y - pl.y - b.ry) < 0.8) { b.vx = pl.vx * 1.15; b.vz = pl.vz * 1.15; }   // he pushes it along
+      if (W.boss && W.boss.puddles.some(p => Math.hypot(p.x - b.x, p.z - b.z) < b.r + 1)) { mopGoo(b.x, b.z, b.r + 1); popBubble(b); continue; }
+      if (W.boss && W.boss.state !== 'friend' && Math.hypot(W.boss.x - b.x, W.boss.z - b.z) < bossR(W.boss) && b.y < W.boss.y + W.boss.h) { popBubble(b); continue; }
+      const q = W.enemies.find(q => q.alive && !q.held && !q.drop && Math.hypot(q.cx - b.x, q.cz - b.z) < b.r + 0.4 && Math.abs(q.y + 0.5 - b.y) < 1.7);
+      if (q) { b.e = q; q.held = b; b.fy = q.y; b.x = q.cx; b.z = q.cz; b.vx = b.vz = 0; b.t = 0; b.life = TK.BUB_LIFE; b.sq = 1; b.used = true; toyUsed('bubble'); spawnBolts(b.x, b.y + b.ry, b.z, 3); emit('bubbleGloopy', b); }
+    }
+    // BOING: he lands on it
+    const top = b.y + b.ry * 0.9;
+    if (!pl.ground && !pl.grind && pl.vy <= 0 && b.t > 0.05 && Math.hypot(b.x - pl.x, b.z - pl.z) < b.r + 0.2 && pl.prevY >= top - 0.4 && pl.y <= top + 0.08) {
+      pl.vy = pl.pound ? TK.BUB_SLAM : TK.BUB_BOUNCE; stopMoves(pl); refillAir(pl); pl.pound = false; pl.jumping = false; pl.coyote = 0; pl.buffer = 0; pl.squash = 1.35; b.sq = 1;
+      if (!b.used) { b.used = true; toyUsed('bubble'); } emit('bubbleBounce', b);
+    }
+    if (b.t >= b.life) { if (b.e) { const q = b.e; q.held = null; q.dizzy = true; q.y = q.ride ? q.ride.cy : b.fy; b.e = null; } popBubble(b); }
+  }
+}
+
+// ----- the Super Slurper: things come to him, he never goes to them -----
+function updateSlurp(pl) {
+  const K = W.kit; K.suck = K.slurping ? K.suck + DT : 0;
+  const home = o => { o.sl += DT; const dx = pl.x - o.x, dy = pl.y + 0.6 - o.y, dz = pl.z - o.z, d = Math.hypot(dx, dy, dz) || 1, m = Math.min(d, (3 + o.sl * 30) * DT); o.x += dx / d * m; o.y += dy / d * m; o.z += dz / d * m; };
+  for (const c of W.coins) if (c.sl && !c.got) home(c);      // once it has hold of something, that always arrives
+  for (const b of W.bits) if (b.sl && !b.got) home(b);
+  if (!K.slurping) return;
+  const s = toySize('slurp'), reach = TOYS.slurp.reach[s], cos = TOYS.slurp.cos[s], fx = Math.sin(pl.face), fz = Math.cos(pl.face);
+  const inCone = (x, y, z, far) => { const dx = x - pl.x, dz = z - pl.z, h = Math.hypot(dx, dz); return h < far && Math.abs(y - pl.y - 0.6) < 2 + h * 0.6 && (h < 1.2 || (dx * fx + dz * fz) / h > cos); };
+  for (const c of W.coins) if (!c.got && !c.sl && c.y > -900 && inCone(c.x, c.y, c.z, reach)) { c.sl = 0.001; toyUsed('slurp'); emit('slurpGrab', c); }
+  for (const b of W.bits) if (!b.got && !b.sl && inCone(b.x, b.y, b.z, reach * 0.6)) { b.sl = 0.001; toyUsed('slurp', 3); emit('slurpGrab', b); }
+  for (const b of W.bolts) if (b.t < b.wait && inCone(b.x, b.y, b.z, reach)) { b.wait = 0; b.sp = 14; }
+  for (const t of W.toys) if (t.k === 'bush' && t.t <= 0 && inCone(t.x, t.y + 0.4, t.z, reach * 0.6)) hitThing(t);
+  for (const e of W.enemies) if (e.alive && !e.held && !e.drop && inCone(e.cx, e.y + 0.5, e.cz, reach * 0.65)) {   // tickle, tickle
+    e.tick = (e.tick || 0) + DT; if (!e.silly) e.still = 0.2;
+    if (!e.silly && e.tick > TK.TICKLE) { e.silly = e.dizzy = true; e.still = 3.5; toyUsed('slurp', 4); spawnBolts(e.cx, e.y + 0.8, e.cz, 6); emit('tickled', e); }
+  }
+  for (const b of K.bubbles) if (!b.e && inCone(b.x, b.y, b.z, reach)) { const dx = pl.x + fx * 2.2 - b.x, dz = pl.z + fz * 2.2 - b.z, d = Math.hypot(dx, dz); if (d > 0.4) { b.vx += dx / d * 30 * DT; b.vz += dz / d * 30 * DT; } }   // a bubble drifts back to just in front of him
+  if (W.boss) mopGoo(pl.x + fx * 3, pl.z + fz * 3, 3);
+}
+
+function updateToys(inp) {   // once a step, from step(), last of the things
+  const pl = W.player, K = W.kit; if (!K) return;
+  const id = toyInHand();
+  for (const k of ['cool', 'grow', 'show', 'blow']) K[k] = Math.max(0, K[k] - DT);
+  K.want = inp.toy ? 0.15 : Math.max(0, K.want - DT);
+  for (const g of W.gifts) { g.t += DT; if (!g.got && Math.hypot(pl.x - g.x, pl.z - g.z) < 1.35 && Math.abs(pl.y - g.y) < 1.8) { g.got = true; g.t = 0; if (!hasToy(g.toy)) { giveToy(g.toy); K.show = 1.5; K.showId = g.toy; emit('gift', g); } } }
+  if (K.want > 0 && K.cool <= 0 && !K.glove && pl.inv < 1) { if (id === 'bonk') { K.want = 0; fireGlove(pl); } else if (id === 'bubble') { K.want = 0; blowBubble(pl); } }
+  K.slurping = id === 'slurp' && !!inp.toyHeld && pl.inv < 1 && K.show <= 0;
+  for (const e of W.enemies) {
+    if (e.still > 0) e.still -= DT;
+    if (!e.alive && e.bowl && e.squish < 0.8) {   // a flung Gloopy bowls the others over
+      for (const o of W.enemies) if (o.alive && Math.hypot(o.cx - e.cx, o.cz - e.cz) < 1.3 && Math.abs(o.y - e.y) < 1.8) { const l = Math.hypot(e.fling.x, e.fling.z) || 1; flingGloopy(o, e.fling.x / l, e.fling.z / l); toyUsed('bonk'); emit('strike', o); }
+      for (const t of W.toys) if (t.k === 'crate' && !t.open && Math.hypot(t.x - e.cx, t.z - e.cz) < 1.2 && Math.abs(t.y - e.y) < 1.8) hitThing(t);
+    }
+  }
+  updateGlove(pl); updateBubbles(pl); updateSlurp(pl); updateBolts(pl);
+  for (const b of W.buttons) b.t += DT;
+  for (const p of W.plats) if (p.outAt && !p.out && W.t >= p.outAt) { p.out = true; emit('unfold', p); }
+  for (const t of W.toyTips) if (!t.seen && hasToy(t.toy) && K.show <= 0 && Math.hypot(pl.x - t.at[0], pl.z - t.at[2]) < t.r && Math.abs(pl.y - t.at[1]) < 3) { t.seen = true; emit('tip', t.text); }
+  if (K.grew) { const g = K.grew; K.grew = ''; emit('toyGrow', { id: g, size: toySize(g) }); }
+  if (K.dirty && (K.saveT += DT) > 1) { K.dirty = false; K.saveT = 0; saveProgress(); }
+}
+
+// ---------- the Junkyard's machines: conveyor belts, magnet islands, crane decks, rocket launchers (logic only; drawn in r05-junk-draw) ----------
+// Standing rule 6: a machine carries him only while he stands on it or in it by his own choice, and he can always jump off. Nothing aims or steers him otherwise.
+const JK = { LOAD: 0.5, MOUTH: 0.95, WAIT: 1.2, HOLD: 1.5, LIFT_V: 3.2, LIFT_H: 40 };   // LIFT: how fast and how far the GIANT rocket rises (0 = it stays down)   // seconds in the tube before it fires; how near its mouth; its rest; how long a magnet island waits for him in the air
+function junkInit() {   // made the first time it is asked for (the title's preview draws a level before any step)
+  if (W.junk) return W.junk;
+  const L = W.L, J = W.junk = { falls: W.falls, wasBelt: null,
+    cannons: (L.cannons || []).map(c => Object.assign({}, c, { wait: 0, kick: 0, face: Math.atan2(c.to[0] - c.x, c.to[2] - c.z) })),
+    belts: W.plats.filter(p => p.belt), carries: W.plats.filter(p => p.carry), swings: W.plats.filter(p => p.swing) };
+  for (const p of J.carries) { p.cf = 0; p.hold = 0; p.bx = p.x; p.by = p.y; p.bz = p.z; }
+  J.pinch = L.pinch ? { x: L.pinch[0], y: L.pinch[1], z: L.pinch[2], state: 'wait', t: 0, vy: 0 } : null;
+  J.peeks = (L.peeks || []).map(q => ({ x: q[0], y: q[1], z: q[2], state: 'wait', t: 0, vy: 0 }));
+  const rp = W.plats.filter(p => p.ride);   // the GIANT rocket: its decks, and everything standing on them, rise together
+  if (rp.length) { const onIt = o => rp.some(p => inside(p, o.x, o.z, 0.6) && (o.hy === undefined ? o.y : o.hy) > p.y - 0.5 && (o.hy === undefined ? o.y : o.hy) < p.y + 3.2);
+    J.ride = { plats: rp, on: false, lift: 0, v: 0, wasOn: false, things: [...W.coins, ...W.checks, ...W.crowd, ...W.toys, ...W.enemies, ...W.springs, ...W.bits, ...(W.goal ? [W.goal] : []), ...(J.pinch ? [J.pinch] : [])].filter(onIt) }; }
+  J.any = !!(rp.length || J.cannons.length || J.belts.length || J.carries.length || J.swings.length);
+  return J;
+}
+const junkMachine = () => { const pl = W.player, g = pl.ground && pl.ground !== 'boss' ? pl.ground : null; return pl.shot ? 'cannon' : !g ? null : g.belt ? 'belt' : g.ride ? 'rocket' : g.carry ? 'magnet' : g.swing ? 'crane' : null; };
+function updateJunk(inp) {   // once a step, from step(), after updateThings
+  const J = junkInit(); if (!J.any) return;
+  const pl = W.player, g = pl.ground && pl.ground !== 'boss' ? pl.ground : null;
+  if (W.falls !== J.falls) { J.falls = W.falls; pl.shot = null; }
+  // islands that machines move: they change where they "are"; movePlats turns that into dx, dy, dz and he rides (as the windmill does)
+  for (const p of J.swings) { const s = p.swing, a = s[3] + (s[4] - s[3]) * ease((W.t % s[5]) / s[5]); p.x = s[0] + Math.cos(a) * s[2]; p.z = s[1] + Math.sin(a) * s[2]; p.sa = a; }
+  for (const p of J.carries) {
+    const c = p.carry, was = p.cf;
+    if (g === p) { p.hold = JK.HOLD; p.cf = Math.min(1, p.cf + DT / c[3]); }
+    else if ((p.hold -= DT) <= 0) p.cf = Math.max(0, p.cf - DT / c[3] * 1.5);
+    const k = p.cf * p.cf * (3 - 2 * p.cf); p.x = p.bx + c[0] * k; p.y = p.by + c[1] * k; p.z = p.bz + c[2] * k;
+    if (g === p && was === 0) emit('magnet', p); if (was < 1 && p.cf === 1) emit('clunk', p);
+  }
+  const R = J.ride;
+  if (R) {
+    if (!R.on && g && g.ride && (g !== R.plats[0] || !J.pinch || J.pinch.state === 'run' || J.pinch.state === 'gone')) { R.on = true; emit('liftoff', g); }
+    const was = R.lift;
+    if (R.on && R.lift < JK.LIFT_H) { R.v = Math.max(0, Math.min(JK.LIFT_V, R.v + DT * 1.1, (JK.LIFT_H - R.lift) * 0.8 + 0.05)); R.lift = Math.min(JK.LIFT_H, R.lift + R.v * DT); } else R.v = 0;
+    const dy = R.lift - was;
+    if (dy > 0) { for (const p of R.plats) p.y += dy; for (const o of R.things) { if (o === J.pinch && o.state === 'run') continue; if (o.hy !== undefined) o.hy += dy; if (o.y > -900) o.y += dy; } }
+    if (R.wasOn && !pl.ground && pl.vy > 0 && !pl.shot) pl.vy += R.v;   // a jump off the rising rocket keeps its rise
+    R.wasOn = !!(g && g.ride);
+  }
+  // conveyor belts: whoever stands on one goes with it; a jump off it keeps the belt's push for a moment
+  if (g && g.belt) { pl.x += g.belt[0] * DT; pl.z += g.belt[1] * DT; }
+  else if (J.wasBelt && !pl.ground && pl.vy > 0 && !pl.shot) { pl.vx += J.wasBelt.belt[0]; pl.vz += J.wasBelt.belt[1]; }
+  J.wasBelt = g && g.belt ? g : null;
+  // Junkyard Pinch, a crab made of scrap: he waves ("snip snap means hello in crab"), and when Robo comes close he scuttles off with a shiny bolt. Nobody is bumped.
+  const k = J.pinch;
+  if (k && k.state !== 'gone') {
+    const d = Math.hypot(pl.x - k.x, pl.z - k.z), lvl = Math.abs(pl.y - k.y) < 4; k.t += DT;
+    if (k.state === 'wait' && lvl && d < 11) { k.state = 'wave'; k.t = 0; emit('pinch', k); }
+    else if (k.state === 'wave' && lvl && d < 4.2 && k.t > 1.2) { k.state = 'run'; k.t = 0; k.vy = 10; emit('pinchRun', k); }
+    else if (k.state === 'run') { k.x -= 7 * DT; k.z -= 1.5 * DT; k.y += k.vy * DT; k.vy -= GRAV * 0.45 * DT; if (k.t > 3.5) k.state = 'gone'; }
+  }
+  for (const q of J.peeks) {   // he peeks out along the way: a wave from far off, and off he hops if Robo comes right up
+    if (q.state === 'gone') continue; const d = Math.hypot(pl.x - q.x, pl.z - q.z), dy = Math.abs(pl.y - q.y); q.t += DT;
+    if (q.state === 'wait' && d < 15 && dy < 7) { q.state = 'wave'; q.t = 0; emit('peek', q); }
+    else if (q.state === 'wave' && d < 4 && dy < 3) { q.state = 'run'; q.t = 0; q.vy = 9; q.dir = q.x >= pl.x ? 1 : -1; emit('peekRun', q); }
+    else if (q.state === 'run') { q.x += q.dir * 6 * DT; q.y += q.vy * DT; q.vy -= GRAV * 0.45 * DT; if (q.t > 3) q.state = 'gone'; }
+  }
+  // rocket launchers
+  for (const c of J.cannons) { c.wait = Math.max(0, c.wait - DT); c.kick = Math.max(0, c.kick - DT * 2.5); }
+  let s = pl.shot;
+  if (!s && g) for (const c of J.cannons) if (c.wait <= 0 && Math.abs(pl.y - c.y) < 0.6 && Math.hypot(pl.x - c.x, pl.z - c.z) < JK.MOUTH) {
+    s = pl.shot = { c, t: -JK.LOAD }; stopMoves(pl); pl.spin = 0; emit('cannonIn', c); break;
+  }
+  if (!s) return;
+  const c = s.c;
+  if (s.t < 0) {   // in the tube. JUMP or DASH gets him out again
+    if (!pl.ground || pl.dash > 0) { pl.shot = null; c.wait = JK.WAIT; return; }
+    pl.x += (c.x - pl.x) * 0.3; pl.z += (c.z - pl.z) * 0.3; pl.vx = pl.vz = 0; pl.face = c.face; pl.squash = 0.8;
+    if ((s.t += DT) >= 0) {
+      const a = junkArc(c, 0); s.t = 0; c.kick = 1; c.wait = JK.WAIT;
+      stopMoves(pl); refillAir(pl); Object.assign(pl, { x: a.x, y: a.y, z: a.z, prevY: a.y, vx: a.vx, vy: a.vy, vz: a.vz, ground: null, coyote: 0, buffer: 0, jumping: false, pound: false, squash: 1.45 });
+      emit('cannon', c);
+    }
+    return;
+  }
+  // in the air: movePlayer has just moved him one step along the same arc (and landed him if an island was there)
+  if (pl.ground) { pl.shot = null; refillAir(pl); emit('cannonLand', c); return; }
+  if (inp.jumpHit || inp.dash || inp.bop || pl.pound || pl.dash > 0 || pl.grind) { pl.shot = null; if (!pl.grind && pl.dash <= 0) pl.carry = Math.hypot(pl.vx, pl.vz); return; }   // he let go
+  s.t += DT; const a = junkArc(c, s.t);
+  pl.x = a.x; pl.y = a.y; pl.z = a.z; pl.vx = a.vx; pl.vy = a.vy; pl.vz = a.vz; pl.face = c.face; pl.hovering = false;
+  if (s.t > c.T + 0.3) { pl.shot = null; pl.carry = Math.hypot(pl.vx, pl.vz); }   // nothing to land on where it aimed (it never moves, but be safe)
 }
 // ---------- GIANT KING GLOOP: a fight in three phases, one per BONK, that ends in friendship ----------
 // Each phase is one pattern, always the same, so it can be learned. Every move has a wind-up you can see. Robo is never hurt: a bump is a bounce and a blink.
@@ -1052,6 +1435,31 @@ const sfx = (() => {
     bop:    [() => { const r = vary(0.06); tone(950 * r, 0, 0.08, { w: 'sine', v: 0.42, to: 210 * r }); hiss(2300, 0, 0.06, { v: 0.4 }); giggle(0.11, 780 * r); }],
     splat:  [() => { hiss(1700, 0, 0.24, { type: 'lowpass', v: 0.34, to: 260 }); tone(270, 0, 0.17, { w: 'sine', v: 0.24, to: 95 }); }],
     cheer:  [() => { [0, 0.05, 0.11, 0.16, 0.24].forEach((at, i) => { const f = [523, 659, 587, 784, 880][i] * vary(0.03); tone(f * 0.78, at, 0.12, { v: 0.085, to: f * 1.12, a: 0.02 }); tone(f * 1.12, at + 0.1, 0.3, { v: 0.1, to: f * 0.96, a: 0.02, vib: [7, 9] }); }); }, 0.3, true],   // "y-AY!", five little robots
+    // the toys (p04d) and bolts
+    glove:  [() => { tone(150, 0, 0.2, { w: 'triangle', v: 0.3, to: 900, vib: [38, 60] }); hiss(900, 0, 0.16, { v: 0.3, to: 3800, a: 0.01 }); }],   // spro-oing
+    bonk:   [() => { const r = vary(0.05); thud(210 * r, 0.42); tone(720 * r, 0, 0.11, { w: 'triangle', v: 0.42, to: 330 * r }); tone(1320 * r, 0.01, 0.4, { w: 'bell', v: 0.12, echo: 1 }); hiss(2600, 0, 0.05, { v: 0.35 }); }, 0.05, true],
+    button: [() => { duck(0.8, 0.4); thud(140, 0.4); [523, 784, 1047, 1568].forEach((f, i) => tone(f, 0.1 + i * 0.08, 0.35, { w: 'brass', v: 0.11, echo: 1 })); }, 0.1, true],
+    unfold: [() => { const r = vary(0.1); tone(240 * r, 0, 0.22, { w: 'triangle', v: 0.26, to: 760 * r, vib: [22, 40] }); tone(1175 * r, 0.12, 0.3, { w: 'bell', v: 0.09, echo: 1 }); }, 0.05, true],
+    bubble: [() => { const r = vary(0.08); tone(260 * r, 0, 0.3, { w: 'sine', v: 0.3, to: 720 * r, vib: [16, 40], a: 0.03 }); tone(900 * r, 0.27, 0.07, { w: 'sine', v: 0.2, to: 1500 * r }); }],
+    bubbleBounce: [() => { const r = vary(0.05); tone(300 * r, 0, 0.12, { w: 'sine', v: 0.32, to: 180 * r }); tone(190 * r, 0.09, 0.34, { w: 'sine', v: 0.32, to: 920 * r, vib: [18, 50] }); }],
+    bubblePop: [() => { const r = vary(0.12); tone(1100 * r, 0, 0.06, { w: 'sine', v: 0.34, to: 2300 * r }); hiss(3800, 0, 0.05, { v: 0.22 }); }],
+    bubbleGloopy: [() => { tone(200, 0, 0.5, { w: 'sine', v: 0.26, to: 700, vib: [9, 40], a: 0.03 }); giggle(0.2, 700); giggle(0.6, 860); }, 0.1, true],
+    toyEmpty: [() => { hiss(1200, 0, 0.14, { v: 0.2, to: 500, a: 0.03 }); tone(240, 0, 0.12, { v: 0.07, to: 190 }); }, 0.15],
+    slurp:  [() => { hiss(700 + Math.random() * 400, 0, 0.17, { q: 2.4, v: 0.2, to: 2400, a: 0.05 }); tone(150 + Math.random() * 30, 0, 0.15, { w: 'triangle', v: 0.09, to: 250, a: 0.04 }); }, 0.05],
+    slurpGrab: [() => { const r = vary(0.15); tone(420 * r, 0, 0.12, { w: 'sine', v: 0.16, to: 1300 * r }); }, 0.03],
+    tickle: [() => { giggle(0, 820); giggle(0.32, 980); giggle(0.64, 900); }, 0.2, true],
+    bolt:   [() => { const r = vary(0.12); tone(1760 * r, 0, 0.09, { w: 'bell', v: 0.12 }); tone(2640 * r, 0.03, 0.1, { w: 'sine', v: 0.05 }); }, 0.025],
+    toyPick: [() => { tone(520, 0, 0.07, { v: 0.16, to: 780 }); tone(1040, 0.06, 0.12, { w: 'bell', v: 0.12 }); }],
+    gift:   [() => { duck(1.3, 0.25); [392, 523, 659, 784].forEach((f, i) => tone(f, i * 0.07, 0.12, { w: 'brass', v: 0.14 })); tone(1047, 0.3, 0.9, { w: 'brass', v: 0.17, det: 7, echo: 1 }); tone(784, 0.3, 0.8, { w: 'brass', v: 0.09 }); [2093, 2637, 3136].forEach((f, i) => tone(f, 0.42 + i * 0.08, 0.4, { w: 'sine', v: 0.05, echo: 1 })); }, 0.1, true],
+    toyGrow: [() => { duck(1.0, 0.3); tone(130, 0, 0.55, { w: 'brass', v: 0.2, to: 1040, vib: [14, 30], a: 0.03 }); [784, 988, 1319, 1568].forEach((f, i) => tone(f, 0.45 + i * 0.06, 0.5, { w: 'brass', v: 0.12, echo: 1 })); }, 0.1, true],
+    // the Junkyard's machines
+    belt:   [() => { tone(92 + Math.random() * 8, 0, 0.1, { w: 'triangle', v: 0.1, to: 70 }); hiss(1400, 0, 0.05, { q: 3, v: 0.1 }); }, 0.1],
+    cannonIn: [() => { thud(120, 0.3); tone(220, 0.05, 0.5, { v: 0.1, to: 900, a: 0.03 }); [0, 0.16, 0.32].forEach((at, i) => tone(660 + i * 110, at, 0.07, { w: 'bell', v: 0.1 })); }, 0.2],
+    cannon: [() => { duck(0.5, 0.5); thud(95, 0.7); hiss(900, 0, 0.5, { type: 'lowpass', v: 0.5, to: 200 }); hiss(700, 0.05, 0.9, { v: 0.3, to: 4200, a: 0.05 }); tone(300, 0.04, 0.8, { v: 0.12, to: 1500, vib: [8, 14], a: 0.02 }); }, 0.2, true],
+    magnet: [() => { tone(110, 0, 0.5, { w: 'brass', v: 0.12, vib: [50, 12], a: 0.03 }); tone(1900, 0, 0.06, { w: 'bell', v: 0.14 }); thud(140, 0.4, 0.02); }, 0.2],
+    pinch:  [() => { [0, 0.14].forEach(at => { tone(1800, at, 0.04, { w: 'bell', v: 0.14 }); hiss(3000, at, 0.04, { v: 0.2 }); }); tone(500, 0.3, 0.22, { v: 0.1, to: 900, vib: [20, 30] }); }, 0.3],
+    rumble: [() => { hiss(150 + Math.random() * 70, 0, 0.32, { type: 'lowpass', v: 0.3, a: 0.06 }); tone(46 + Math.random() * 6, 0, 0.3, { w: 'triangle', v: 0.13, a: 0.06 }); tone(92 + Math.random() * 8, 0, 0.3, { w: 'triangle', v: 0.07, a: 0.06 }); }, 0.2],
+    clunk:  [() => { thud(130, 0.4); tone(1500, 0.01, 0.2, { w: 'bell', v: 0.1 }); hiss(2500, 0, 0.06, { v: 0.2 }); }, 0.2],
     // fanfares
     check:  [() => { duck(0.6, 0.45); [523, 659, 784].forEach((f, i) => tone(f, i * 0.085, 0.12, { w: 'brass', v: 0.15 })); tone(1047, 0.255, 0.5, { w: 'brass', v: 0.17, det: 6, echo: 1 }); tone(784, 0.255, 0.45, { w: 'brass', v: 0.09 }); }, 0.1, true],
     bit:    [() => { duck(1.0, 0.35); [784, 988, 1175, 1568, 1976, 2349].forEach((f, i) => tone(f, i * 0.065, 0.42, { w: 'bell', v: 0.12, echo: 1 })); [392, 494, 587].forEach(f => tone(f, 0.1, 1.0, { v: 0.07, a: 0.2 })); }, 0.1, true],
@@ -1115,6 +1523,12 @@ const SONGS = {
     lead: [
       72,0,0,67, 72,0,75,0, 74,72,0,67, 72,0,0,0,  75,0,0,72, 75,0,80,0, 79,77,74,0, 71,0,0,0,  72,0,0,75, 79,0,75,0, 80,0,77,0, 72,0,77,0,  79,0,74,77, 0,74,71,0, 72,0,67,0, 72,0,0,0,
       79,0,0,79, 82,0,79,0, 77,0,74,0, 70,0,0,0,  77,0,0,77, 80,0,77,0, 75,0,72,0, 67,0,0,0,  72,0,75,0, 80,0,75,0, 77,0,80,0, 84,0,80,0,  79,0,0,77, 0,0,74,0, 71,0,74,0, 79,0,0,0 ] },
+  // D with a flat seventh (D, C, G): a clanky, swinging work song for the machines, on wood blocks
+  junk: { name: 'Scrapyard Shuffle', bpm: 118, div: 4, bar: 16, swing: 0.14, wave: 'soft', v: 0.08, ring: 1.2, bass: '0..0..2.0..3..2.', bassW: 'brass', arp: '..1...2...1.3...', drums: 'k.whs.whk.kws.hw', padW: 'triangle',
+    chords: [[50, 54, 57], [48, 52, 55], [43, 47, 50], [50, 54, 57], [50, 54, 57], [48, 52, 55], [45, 49, 52], [50, 54, 57]],
+    lead: [
+      74,0,0,78, 0,0,81,0, 78,0,74,0, 69,0,0,0,  72,0,0,76, 0,0,79,0, 76,0,72,0, 67,0,0,0,  71,0,0,74, 0,0,79,0, 78,0,74,0, 71,0,74,0,  78,0,0,0, 81,0,78,0, 74,0,0,0, 0,0,0,0,
+      81,0,81,0, 78,0,0,74, 0,0,78,0, 81,0,0,0,  79,0,79,0, 76,0,0,72, 0,0,76,0, 79,0,0,0,  76,0,0,73, 0,0,76,0, 81,0,0,79, 0,0,76,0,  78,0,74,0, 69,0,74,0, 74,0,0,0, 0,0,0,0 ] },
 };
 let musicOn = true, nextNoteTime = 0, mstep = 0;
 try { musicOn = localStorage.getItem('roboJump3DMusic') !== 'off'; } catch (_) {}
@@ -1231,6 +1645,7 @@ const THEMES = {
   ice:    { sky: 0x0d1b4a, fog: 0x2c4c8e, top: 0xe3f6ff, rock: 0x5c6bc0, ice: 0x7fdcff, accent: 0x84ffff, planets: [0x80d8ff, 0xe1bee7, 0xffffff], dome: [0x050a26, 0x0d1b4a, 0x4a86d8, 0x0a1238], neb: [0x60e0ff, 0xb090ff, 0xffffff] },
   lava:   { sky: 0x2a0a1e, fog: 0x5a1a22, top: 0x9e9e9e, rock: 0x5d4037, ice: 0x80deea, accent: 0xff6d00, planets: [0xff3d00, 0xffab40, 0x8d6e63], lava: 0xff5a00, dome: [0x12040e, 0x2a0a1e, 0xb03a1a, 0x4a1208], neb: [0xff5a00, 0xffab40, 0xc02060] },
   glitch: { sky: 0x08001a, fog: 0x24085a, top: 0xe040fb, rock: 0x311b92, ice: 0x80deea, accent: 0x00e5ff, planets: [0x00e5ff, 0x76ff03, 0xff4081], dome: [0x03000c, 0x08001a, 0x5a18c0, 0x10022e], neb: [0x00e5ff, 0xff4081, 0x76ff03] },
+  junk:   { sky: 0x3a1c4a, fog: 0xc8644a, top: 0xb5562b, rock: 0x6f7b96, ice: 0x80deea, accent: 0xffc400, planets: [0xffb35a, 0xd9825a, 0xfff0c0], dome: [0x1c1038, 0x8a3a6a, 0xffa64a, 0x5a2440], neb: [0xff8a3a, 0xff5f7a, 0xffd27a], hemi: [0xffd9b0, 0x8a4a6a], sun: 0xffc890 },   // Rocket Junkyard: a warm sunset
   boss:   { sky: 0x1a0633, fog: 0x3c1670, top: 0xb388ff, rock: 0x4527a0, ice: 0x80deea, accent: 0xffd740, planets: [0xffd740, 0xea80fc, 0x7c4dff], dome: [0x0a0218, 0x1a0633, 0x7a30c8, 0x1c0840], neb: [0xea80fc, 0xffd740, 0x7c4dff] },
 };
 const mat = (color, o = {}) => new THREE.MeshStandardMaterial(Object.assign({ color, roughness: 0.75, metalness: 0.05, flatShading: true }, o));
@@ -1351,6 +1766,7 @@ function setTheme(th) {
   const T = THEMES[th];
   scene.background = new THREE.Color(T.sky);
   scene.fog = new THREE.Fog(T.fog, 60, 185);
+  hemi.color.setHex(T.hemi ? T.hemi[0] : 0xd6ecff); hemi.groundColor.setHex(T.hemi ? T.hemi[1] : 0x6a4a9a); sun.color.setHex(T.sun || 0xfff1d0);   // a theme may tint the light (junk: sunset)
   planets.forEach((p, i) => { p.material.color.setHex(T.planets[i]); p.material.emissive.setHex(T.planets[i]); });
   if (skyTheme === th) return; skyTheme = th;
   // the dome: dark overhead, his navy in the middle, a glowing band at the horizon, dark again below
@@ -1604,9 +2020,9 @@ function buildLevel() {
     const g = new THREE.Group(), round = !!p.r, size = round ? p.r : Math.max(p.w, p.d) / 2;
     let m = p.ice ? iceM : islandMat;
     if (p.blink) m = new THREE.MeshStandardMaterial({ vertexColors: true, flatShading: true, side: THREE.DoubleSide, transparent: true, emissive: T.accent, emissiveIntensity: 0.35 });
-    const mesh = new THREE.Mesh(islandGeo(p, colsOf(p), { thin: !!(p.leaf || p.sink || p.cloud), cloud: !!p.cloud, lily: !!p.sink }), m);
+    const mesh = new THREE.Mesh(L.theme === 'junk' ? junkIslandGeo(p) : islandGeo(p, colsOf(p), { thin: !!(p.leaf || p.sink || p.cloud), cloud: !!p.cloud, lily: !!p.sink }), m);
     mesh.receiveShadow = true; mesh.castShadow = !p.blink; g.add(mesh);
-    const still = !p.move && !p.blink && !p.orbit && !p.sink && !p.leaf && !p.cloud;
+    const still = !p.move && !p.blink && !p.orbit && !p.sink && !p.leaf && !p.cloud && p.hid === undefined;
     if (grass && still) {   // plants: gathered here, drawn as a handful of instanced meshes for the whole level
       const rnd = seedRand(p.x * 3.3 + p.z * 9.1 + 11), area = round ? 3.14 * p.r * p.r : p.w * p.d;
       const spot = (k0, k1) => { const a = rnd() * 6.283, rr = size * (k0 + rnd() * (k1 - k0)) * (round ? 1 : 0.8); return [p.x + Math.cos(a) * rr, p.z + Math.sin(a) * rr]; };
@@ -1615,7 +2031,7 @@ function buildLevel() {
       put(lists.flower, Math.min(liteGfx ? 6 : 16, Math.round(area * 0.24)), 0.1, 0.95, 0.9, 1.5, 0.5);
       if (size >= 3) { put(rnd() < 0.3 ? lists.pine : lists.tree, Math.min(4, Math.floor(size - 1.6)), 0.74, 0.9, 0.85, 1.35, 1.3); put(lists.pine, size > 5 ? 2 : rnd() < 0.4 ? 1 : 0, 0.7, 0.9, 0.8, 1.2, 1.3); }
       put(lists.bush, size >= 2.4 ? 1 + Math.floor(rnd() * 2) : 0, 0.6, 0.92, 0.7, 1.2, 1.1); put(lists.stone, 1 + Math.floor(rnd() * 2.5), 0.4, 0.95, 0.6, 1.5, 0.9);
-    } else if (size >= 3 && still && L.theme !== 'boss') {
+    } else if (size >= 3 && still && L.theme !== 'boss' && L.theme !== 'junk') {
       const n = Math.min(3, Math.floor(size - 1.5));
       for (let i = 0; i < n; i++) {
         const a = i * 2.4 + p.x, rr = size * 0.75, x = Math.cos(a) * rr, z = Math.sin(a) * rr;
@@ -1626,6 +2042,9 @@ function buildLevel() {
     }
     G.root.add(g); G.plats.push({ g, tm: m, rm: m, size });
   }
+  const keep = [...W.gifts, ...W.toyTips.map(t => ({ x: t.at[0], z: t.at[2] })), ...W.buttons.map(b => ({ x: b.x + Math.sin(b.face) * 3.6, z: b.z + Math.cos(b.face) * 3.6 })),
+    ...W.plats.filter(p => !p.opt).flatMap((p, i, l) => { const q = l[i + 1], d = q && Math.hypot(q.x - p.x, q.z - p.z), r = (p.r || Math.min(p.w, p.d) / 2) * 0.82; return q ? [{ x: p.x + (q.x - p.x) / d * r, z: p.z + (q.z - p.z) / d * r }] : []; })];   // no tree in front of a present or a BONK button, or where he jumps off
+  for (const k in lists) if (k !== 'tuft' && k !== 'flower' && k !== 'stone') lists[k] = lists[k].filter(o => keep.every(q => Math.hypot(q.x - o.x, q.z - o.z) > 1.8));
   const FLOWERS = [0xffffff, 0xff8ad0, 0xffe45c, 0x8ad4ff, 0xff7a5c, 0xd9a0ff], _c = new THREE.Color();
   for (const k in lists) {
     const list = lists[k]; if (!list.length) continue;
@@ -1688,7 +2107,7 @@ function buildLevel() {
   }
   for (const c of W.checks) { const f = makeFlag(0x9e9e9e); f.position.set(c.x, c.y, c.z); G.root.add(f); G.checks.push(f); }
   if (W.goal) { G.goal = makeRocket(); G.goal.position.set(W.goal.x, W.goal.y, W.goal.z); G.root.add(G.goal); }
-  const ec = { grass: 0xff5252, ice: 0x4fc3f7, lava: 0xff9100, glitch: 0x76ff03, boss: 0x7c4dff }[L.theme];
+  const ec = { grass: 0xff5252, ice: 0x4fc3f7, lava: 0xff9100, glitch: 0x76ff03, boss: 0x7c4dff, junk: 0xffa726 }[L.theme];
   for (const e of W.enemies) { const m = makeBlob(ec, 1.0, { glowy: L.theme === 'lava', cube: L.theme === 'glitch', brows: true }); G.root.add(m); G.enemies.push(m); }
   if (W.boss) {
     G.boss = makeBlob(0x7c4dff, BOSS_R * 2, { crown: true, crownScale: 0.42, brows: true }); G.root.add(G.boss);
@@ -1699,6 +2118,7 @@ function buildLevel() {
     const wm = new THREE.MeshBasicMaterial({ color: 0xd500f9, transparent: true, opacity: 0.8, side: THREE.DoubleSide });
     for (let i = 0; i < 6; i++) { const w = new THREE.Mesh(new THREE.CylinderGeometry(1, 1.04, 0.55, 40, 1, true), wm); w.visible = false; G.root.add(w); G.waves.push(w); }
   }
+  if (L.theme === 'junk') buildJunk();   // r05-junk-draw
 }
 
 // ---------- Robo moves like a character (drawing only: reads the player, never changes him) ----------
@@ -1770,6 +2190,7 @@ function poseRobo(dt, pl) {
     const s = i ? 1 : -1, up = wave && i === 1;
     a.rotation.z = s * (up ? 2.5 + Math.sin(T * 11) * 0.35 : pose.armZ + (pl.hovering ? Math.sin(T * 22 + i) * 0.12 : mv === 'grind' ? Math.sin(T * 8 + i * 2) * 0.22 : 0));
     a.rotation.x = (air || spin ? 0 : Math.sin(pose.step + i * Math.PI) * 0.95 * pose.run) + pose.armX;
+    if (i === 1) toyArm(a, dt); else if (W.kit.show > 0) { a.rotation.x = 0; a.rotation.z = -2.6; }   // the toy in his right hand: r04
   });
   // head and eyes
   const look = P_ ? P_.look : pose.idle > 2.5 && !wave ? Math.sin((pose.idle - 2.5) * 0.9) * 0.55 : Math.max(-0.4, Math.min(0.4, pose.turn * 0.06));
@@ -1944,6 +2365,414 @@ function bossEvent(type, d) {   // called by onEvent (p12) for everything it doe
     case 'rocket': sfx.rocket(); showMsg('Jump in the rocket! 🚀', 2.5); break;
   }
 }
+// ---------- the TOY WHEEL, drawn: the toys, bolts, bubbles, presents, BONK buttons, folded islands, dizzy stars; their words, sounds and HUD ----------
+// The logic is p04d-toys. Everything here is built once and shared by all levels, except presents and buttons (made when W changes).
+geo.tGlove = triBuf().add(geo.s, 0xff2d3f, 0, 0, 0.3, 0.3, 0.27, 0.33).add(geo.s, 0xff2d3f, -0.2, 0.12, 0.22, 0.13, 0.12, 0.19, 0, 0.25, 0).add(geo.s, 0xff8a94, 0.07, 0.17, 0.4, 0.1, 0.05, 0.1)
+  .add(geo.c, 0xffffff, 0, 0, -0.03, 0.19, 0.16, 0.19, 1.5708).add(geo.c, 0xffd23f, 0, 0, -0.1, 0.205, 0.05, 0.205, 1.5708).done();
+geo.tBlow = triBuf().add(geo.c, 0xffd23f, 0, 0, 0.08, 0.085, 0.34, 0.085, 1.5708).add(geo.c, 0xff5fb0, 0, 0, -0.1, 0.13, 0.14, 0.13, 1.5708).add(geo.s, 0x5fe0ff, 0, 0.15, -0.05, 0.13)
+  .add(new THREE.TorusGeometry(0.2, 0.055, 8, 18), 0xff5fb0, 0, 0, 0.34).done();
+geo.tSlurp = triBuf().add(new THREE.CylinderGeometry(0.3, 0.1, 0.36, 16, 1, true), 0x9a5cff, 0, 0, 0.32, 1, 1, 1, 1.5708).add(new THREE.TorusGeometry(0.3, 0.045, 8, 18), 0xffd23f, 0, 0, 0.5)
+  .add(geo.c, 0x5a2fc0, 0, 0, 0.12, 0.11, 0.16, 0.11, 1.5708).add(geo.s, 0x2fe0b0, 0, 0.03, -0.08, 0.2, 0.2, 0.22).add(geo.s, 0xffffff, 0.06, 0.13, -0.02, 0.05).done();
+geo.tCoil = (() => { const pts = []; for (let i = 0; i <= 90; i++) { const f = i / 90, a = f * 9 * 6.283; pts.push(new THREE.Vector3(Math.cos(a) * 0.17, Math.sin(a) * 0.17, f)); } return new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts), 180, 0.035, 5); })();
+geo.tBolt = triBuf().add(geo.c6, 0xdff6ff, 0, 0.12, 0, 0.17, 0.12, 0.17).add(geo.c6, 0x37c8ff, 0, -0.06, 0, 0.085, 0.3, 0.085).add(geo.c6, 0xdff6ff, 0, -0.1, 0, 0.105, 0.03, 0.105).add(geo.c6, 0xdff6ff, 0, -0.17, 0, 0.105, 0.03, 0.105).done();
+geo.tBox = triBuf().add(geo.box, 0xff4fa3, 0, 0.42, 0, 0.94, 0.84, 0.94).add(geo.box, 0xffe14a, 0, 0.42, 0, 0.98, 0.86, 0.24).add(geo.box, 0xffe14a, 0, 0.42, 0, 0.24, 0.86, 0.98).done();
+geo.tLid = triBuf().add(geo.box, 0xff77ba, 0, 0.1, 0, 1.08, 0.22, 1.08).add(geo.box, 0xffe14a, 0, 0.11, 0, 1.12, 0.23, 0.26).add(geo.box, 0xffe14a, 0, 0.11, 0, 0.26, 0.23, 1.12)
+  .add(new THREE.TorusGeometry(0.2, 0.07, 6, 12), 0xffe14a, -0.2, 0.38, 0, 1, 1, 1, 0, 0, 0.5).add(new THREE.TorusGeometry(0.2, 0.07, 6, 12), 0xffe14a, 0.2, 0.38, 0, 1, 1, 1, 0, 0, -0.5).done();
+geo.tFrame = (() => { const t = triBuf().add(geo.c, 0xffc928, 0, 0, -0.12, 1.22, 0.34, 1.22, 1.5708).add(geo.c, 0x3a2a70, 0, 0, 0.07, 1.04, 0.06, 1.04, 1.5708).add(geo.c6, 0x8a93b8, 0, -1.35, -0.12, 0.1, 0.5, 0.1).add(geo.s, 0x5b6bff, 0, -1.62, -0.12, 0.3, 0.2, 0.3);
+  for (let i = 0; i < 8; i++) t.add(geo.s, i % 2 ? 0xffffff : 0xff4081, Math.cos(i * 0.7854) * 1.14, Math.sin(i * 0.7854) * 1.14, 0.06, 0.1); return t.done(); })();
+geo.tCap = new THREE.CylinderGeometry(0.92, 0.98, 0.42, 28); geo.tCap.rotateX(Math.PI / 2);
+geo.tCone = new THREE.CylinderGeometry(1, 0.03, 1, 28, 1, true); geo.tCone.translate(0, 0.5, 0); geo.tCone.rotateX(Math.PI / 2);
+geo.tBeam = new THREE.CylinderGeometry(0.75, 0.5, 5, 18, 1, true); geo.tBeam.translate(0, 2.5, 0);
+{ const p = geo.tBeam.attributes.position, c = []; for (let i = 0; i < p.count; i++) { const k = p.getY(i) > 2.5 ? 0 : 1; c.push(k, k, k); } geo.tBeam.setAttribute('color', new THREE.Float32BufferAttribute(c, 3)); }   // fades out toward the top
+const toyMat = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.28, metalness: 0.05, flatShading: true, emissive: 0xffffff, emissiveIntensity: 0.04 });
+const boltMat = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.25, metalness: 0.35, flatShading: true, emissive: 0x1f7fb0, emissiveIntensity: 0.55 });
+const coilMat = mat(0xffffff, { metalness: 0.1, roughness: 0.3, emissive: 0xaab4e8, emissiveIntensity: 0.4 });
+const beamMat = new THREE.MeshBasicMaterial({ color: 0xffe88a, vertexColors: true, transparent: true, opacity: 0.4, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide, fog: false });
+const TOY_GEO = { bonk: geo.tGlove, bubble: geo.tBlow, slurp: geo.tSlurp }, CONFETTI = [0xff4081, 0xffeb3b, 0x69f0ae, 0x40c4ff, 0xea80fc];
+const bubbleMat = new THREE.ShaderMaterial({   // a soap bubble: clear in the middle, a rainbow at the rim, a shine
+  uniforms: { t: { value: 0 } }, transparent: true, depthWrite: false,
+  vertexShader: 'uniform float t; varying vec3 n; varying vec3 v; void main(){ vec3 p = position * (1.0 + 0.045 * sin(position.y * 5.0 + t * 7.0) + 0.035 * sin(position.x * 6.0 - t * 5.0)); vec4 m = modelViewMatrix * vec4(p, 1.0); n = normalize(normalMatrix * normal); v = normalize(-m.xyz); gl_Position = projectionMatrix * m; }',
+  fragmentShader: 'uniform float t; varying vec3 n; varying vec3 v; void main(){ float f = 1.0 - abs(dot(normalize(n), normalize(v))); vec3 c = 0.62 + 0.38 * cos(6.283 * (f * 1.5 + n.y * 0.35 + t * 0.12 + vec3(0.0, 0.33, 0.67))); float s = pow(max(0.0, dot(normalize(n), normalize(vec3(-0.45, 0.65, 0.6)))), 38.0); gl_FragColor = vec4(mix(c, vec3(1.0), 0.25 + s), clamp(0.2 + pow(f, 2.0) * 0.85 + s, 0.0, 1.0)); }',
+});
+const slurpMat = new THREE.ShaderMaterial({   // the wind that goes round and round and in
+  uniforms: { t: { value: 0 } }, transparent: true, depthWrite: false, side: THREE.DoubleSide, blending: THREE.AdditiveBlending,
+  vertexShader: 'varying vec2 u; void main(){ u = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }',
+  fragmentShader: 'uniform float t; varying vec2 u; void main(){ float s = sin((u.x * 3.0 + u.y * 2.6 + t * 2.4) * 6.283); float a = (0.16 + smoothstep(0.1, 1.0, s)) * (1.0 - u.y) * (0.25 + 0.75 * smoothstep(0.0, 0.12, u.y)); gl_FragColor = vec4(mix(vec3(0.75, 0.55, 1.0), vec3(0.5, 1.0, 0.95), u.y), a * 0.85); }',
+});
+const bonkTex = on => { const cv = document.createElement('canvas'); cv.width = cv.height = 256; const x = cv.getContext('2d');
+  x.fillStyle = on ? '#22c55e' : '#ff2440'; x.fillRect(0, 0, 256, 256); x.strokeStyle = '#fff'; x.lineWidth = 12; x.beginPath(); x.arc(128, 128, 104, 0, 7); x.stroke();
+  x.translate(128, 132); x.rotate(-0.12); x.font = "900 66px 'Arial Rounded MT Bold', 'Trebuchet MS', sans-serif"; x.textAlign = 'center'; x.textBaseline = 'middle'; x.lineJoin = 'round'; x.lineWidth = 14; x.strokeStyle = on ? '#0b5a2a' : '#7a0018'; x.fillStyle = '#ffeb3b';
+  const w = on ? 'YAY!' : 'BONK'; x.strokeText(w, 0, 0); x.fillText(w, 0, 0); return new THREE.CanvasTexture(cv); }, bonkFace = k => { const m = bonkTex(k); return new THREE.MeshStandardMaterial({ map: m, emissiveMap: m, roughness: 0.35, emissive: 0xffffff, emissiveIntensity: 0.35 }); };
+const capSide = mat(0xd3122c), capFace = [bonkFace(0), bonkFace(1)];
+const TV = (() => {   // the meshes, once
+  const root = new THREE.Group(); scene.add(root);
+  const mk = (g, m, sh) => { const o = new THREE.Mesh(g, m); o.castShadow = !!sh; o.visible = false; root.add(o); return o; };
+  const many = (g, m, n, sh) => { const o = new THREE.InstancedMesh(g, m, n); o.frustumCulled = false; o.castShadow = !!sh; o.count = 0; root.add(o); return o; };
+  const hand = new THREE.Mesh(geo.tGlove, toyMat); hand.castShadow = true;
+  return { root, hand, glove: mk(geo.tGlove, toyMat, true), coil: mk(geo.tCoil, coilMat, true), cone: mk(geo.tCone, slurpMat), bubbles: [0, 1, 2, 3, 4, 5].map(() => { const o = mk(new THREE.SphereGeometry(1, 28, 20), bubbleMat); o.renderOrder = 3; return o; }),
+    bolts: many(geo.tBolt, boltMat, TK.BOLT_MAX, true), stars: many(geo.star, glow(0xffe14a, 0.7), 30), world: null, set: null, k: 0, ring: 0 };
+})();
+
+function toyArm(a, dt) {   // the right arm, after poseRobo has posed it: it points the toy where he faces
+  const K = W.kit, id = toyInHand();
+  const want = K.show > 0 ? 0 : K.glove || K.slurping || K.blow > 0 ? 1 : id && mode === 'play' && pose.idle < 5 ? 0.42 : 0;
+  TV.k = toward(TV.k, want, dt, K.glove ? 45 : 16);
+  a.rotation.x += (-1.55 - a.rotation.x) * TV.k; a.rotation.z += (0.12 - a.rotation.z) * TV.k;
+  if (K.show > 0) { a.rotation.x = 0; a.rotation.z = 2.75; }
+}
+function makeToyThings() {   // presents and BONK buttons of this world
+  if (TV.set) TV.root.remove(TV.set);
+  TV.world = W; TV.set = new THREE.Group(); TV.root.add(TV.set); TV.gifts = []; TV.buttons = [];
+  for (const g of W.gifts) {
+    const o = new THREE.Group(), box = new THREE.Mesh(geo.tBox, toyMat), lid = new THREE.Mesh(geo.tLid, toyMat), beam = new THREE.Mesh(geo.tBeam, beamMat); box.castShadow = lid.castShadow = true;
+    o.add(box, lid, beam); o.position.set(g.x, g.y, g.z); o.rotation.y = 0.35; TV.set.add(o); TV.gifts.push({ o, box, lid, beam });
+  }
+  for (const b of W.buttons) {
+    const o = new THREE.Group(), frame = new THREE.Mesh(geo.tFrame, toyMat), cap = new THREE.Mesh(geo.tCap, [capSide, capFace[0], capSide]); frame.castShadow = true;
+    o.add(frame, cap); o.position.set(b.x, b.y, b.z); o.rotation.y = b.face; TV.set.add(o); TV.buttons.push({ o, cap });
+  }
+}
+const popIn = f => f >= 1 ? 1 : 1 + Math.pow(2, -9 * f) * Math.sin((f * 9 - 0.75) * 2.094);   // opens with a wobble
+function syncToys(dt, pl) {
+  if (TV.world !== W) makeToyThings();
+  const K = W.kit, u = roboMesh.userData, id = toyInHand(), play = mode === 'play', ry = roboMesh.rotation.y;
+  bubbleMat.uniforms.t.value = slurpMat.uniforms.t.value = clock % 1000;
+  // in his hand (Baby Gloop has no arms: it floats at his side)
+  const hand = TV.hand, arm = u.arms ? u.arms[1] : u.body;
+  if (hand.parent !== arm) { arm.add(hand); if (u.arms) { hand.position.set(0, -0.37, 0); hand.rotation.set(Math.PI / 2, 0, 0); } else { hand.position.set(0.72, 0.5, 0.25); hand.rotation.set(0, 0, 0); } }
+  hand.visible = !!id && !K.glove; if (id) hand.geometry = TOY_GEO[id];
+  const big = id ? 0.92 + toySize(id) * 0.22 : 1, pop = K.grow > 0 ? 1 + Math.sin(K.grow * 22) * 0.45 * K.grow : K.show > 0 ? 1.9 + Math.sin(clock * 14) * 0.15 : 1;
+  hand.scale.setScalar(big * pop * (K.slurping ? 1.12 + Math.sin(clock * 50) * 0.08 : 1) * (K.blow > 0 ? 1.35 : 1));
+  if (u.arms) { u.body.rotation.x += (K.glove ? (K.glove.dir > 0 ? 0.3 : 0.1) : K.slurping ? -0.14 + Math.sin(clock * 45) * 0.02 : K.blow > 0 ? -0.18 : 0); const s = K.blow > 0 ? 1 + Math.sin(K.blow / 0.35 * 3.14) * 0.16 : 1; u.head.scale.setScalar(s); }
+  // the BONK Glove, out on its spring
+  const g = K.glove; TV.glove.visible = TV.coil.visible = !!g;
+  if (g) {
+    const s = TOYS.bonk.r[toySize('bonk')] * 3.5, a = Math.atan2(g.dx, g.dz), hx = pl.x + Math.cos(a) * -0.12, hz = pl.z - Math.sin(a) * -0.12, k = Math.min(1, 0.35 + g.ext / 2.2), sq = g.hold > 0 ? 0.62 : g.dir > 0 ? 1.18 : 0.95;
+    TV.glove.position.set(g.x, g.y, g.z); TV.glove.rotation.y = a; TV.glove.scale.set(s * k / Math.sqrt(sq), s * k / Math.sqrt(sq), s * k * sq);
+    TV.coil.position.set(hx, pl.y + 0.6, hz); TV.coil.rotation.y = a; TV.coil.scale.set(1.5, 1.5, Math.max(0.1, g.ext + 0.35));
+  }
+  // the Slurper's wind
+  TV.cone.visible = K.slurping; if (K.slurping) { const s = toySize('slurp'), l = TOYS.slurp.reach[s] * Math.min(1, K.suck * 4), w = l * Math.tan(Math.acos(TOYS.slurp.cos[s])) * 0.72; TV.cone.position.set(pl.x + Math.sin(ry) * 0.7, pl.y + 0.6, pl.z + Math.cos(ry) * 0.7); TV.cone.rotation.y = ry; TV.cone.scale.set(w, w * 0.8, l); }
+  // bubbles
+  TV.bubbles.forEach((o, i) => {
+    const b = K.bubbles[i]; o.visible = !!b; if (!b) return;
+    const grow = b.e ? 1 : popIn(Math.min(1, b.t * 2)), q = Math.sin(b.sq * 16) * b.sq * 0.28, end = b.life - b.t < 1.2 ? 1 + Math.sin(clock * 26) * 0.05 : 1;
+    o.position.set(b.x, b.y + Math.sin(clock * 2 + i) * 0.05, b.z); o.scale.set(b.r * grow * (1 + q) * end, b.ry * grow * (1 - q) * end, b.r * grow * (1 + q) * end); o.rotation.y = clock * 0.6 + i;
+  });
+  // bolts
+  W.bolts.forEach((b, i) => { _e.set(clock * 9 + b.ph, b.ph, clock * 7); TV.bolts.setMatrixAt(i, _m4.compose(_v.set(b.x, b.y, b.z), _q.setFromEuler(_e), _s.setScalar(1.5))); });
+  TV.bolts.count = W.bolts.length; TV.bolts.instanceMatrix.needsUpdate = true;
+  // presents
+  W.gifts.forEach((p, i) => {
+    const o = TV.gifts[i]; o.o.visible = !p.got || p.t < 2.2; if (!o.o.visible) return;
+    if (!p.got) { const h = Math.pow(Math.abs(Math.sin(clock * 3.2)), 3); o.o.scale.set(1 - h * 0.06, 1 + h * 0.12, 1 - h * 0.06); o.lid.position.set(0, 0.84 + h * 0.12, 0); o.lid.rotation.set(0, 0, Math.sin(clock * 6.4) * 0.09); o.beam.visible = true; }
+    else { const f = p.t; o.beam.visible = false; o.lid.position.set(f * 2.2, 0.84 + f * 7 - f * f * 9, -f * 1.5); o.lid.rotation.set(-f * 6, 0, f * 9); o.o.scale.setScalar(f > 0.5 ? Math.max(0.01, 1 - (f - 0.5) * 2.5) : 1); }
+  });
+  // BONK buttons, and islands that are folded up until one is bonked
+  W.buttons.forEach((b, i) => { const o = TV.buttons[i]; o.cap.material[1] = capFace[b.on ? 1 : 0]; o.cap.position.z = b.on ? 0.1 + (b.t < 0.6 ? Math.sin(b.t * 30) * 0.08 * (1 - b.t / 0.6) : 0) : 0.3 + Math.sin(clock * 5) * 0.05; o.o.position.y = b.y + Math.sin(clock * 1.7 + i) * 0.12; o.o.rotation.z = b.t < 0.8 ? Math.sin(b.t * 26) * 0.25 * (1 - b.t / 0.8) : 0; });
+  W.plats.forEach((p, i) => { if (p.hid === undefined) return; const o = G.plats[i].g, f = p.out ? Math.min(1, (W.t - p.outAt) * 1.6) : 0; if (p.out) { o.scale.setScalar(Math.max(0.16, popIn(f))); o.rotation.y = (1 - f) * 5; } else { o.scale.setScalar(0.16 + Math.sin(clock * 3 + i) * 0.012); o.rotation.y = clock * 1.2 + i; } });
+  // Golden Bits on their way into the Slurper
+  W.bits.forEach((b, i) => { if (b.sl && !b.got) { G.bits[i].position.x = b.x; G.bits[i].position.z = b.z; } });
+  // Gloopies: giggling, dizzy (stars go round, no more cross eyebrows), or tumbling away from a BONK
+  let n = 0;
+  const stars = (e, x, y, z, r, k) => { for (let j = 0; j < 3 && n < 30; j++) { const a = clock * 4.5 + j * 2.094; _e.set(0, clock * 6, 0); TV.stars.setMatrixAt(n++, _m4.compose(_v.set(x + Math.cos(a) * r, y, z + Math.sin(a) * r), _q.setFromEuler(_e), _s.setScalar(k))); } };
+  W.enemies.forEach((e, i) => {
+    const m = G.enemies[i]; if (!m.visible) return;
+    if (!e.alive) {   // BONKed: head over heels, big, with stars, and only small at the very end
+      if (!e.bowl) return; m.rotation.x += dt * 11; m.scale.setScalar(e.squish < 0.06 ? 0.75 : Math.max(0.01, 1.25 * Math.min(1, (1 - e.squish) * 3.2))); stars(e, m.position.x, m.position.y + 0.5, m.position.z, 1.1, 0.6); return;
+    }
+    const lol = e.held || e.still > 0; m.rotation.x = 0; m.rotation.z = lol ? Math.sin(clock * 34 + i) * 0.22 : e.dizzy ? Math.sin(clock * 5) * 0.2 : 0;
+    if (lol) { m.rotation.y = e.held ? clock * 2 : Math.atan2(pl.x - e.cx, pl.z - e.cz); m.userData.body.scale.y = 1 + Math.sin(clock * 30) * 0.12; }
+    const calm = !!(e.dizzy || lol); if (m.userData.brows && m.userData.calm !== calm) { m.userData.calm = calm; m.userData.brows.forEach((b, k) => { b.rotation.z = (k ? 1 : -1) * (calm ? 0.45 : -0.45); }); }
+    if (calm) stars(e, e.cx, e.y + 1.25, e.cz, 0.5, 0.42);
+  });
+  TV.stars.count = n; TV.stars.instanceMatrix.needsUpdate = true;
+  if (K.slurping && play && (TV.ring -= dt) <= 0) { TV.ring = 0.11; sfx.slurp(); }
+}
+function confettiAt(x, y, z, n = 5) { for (const c of CONFETTI) burst(x, y, z, c, n, 7); }
+
+// ----- what happens is heard and said (from onEvent, p12). True if it was about a toy -----
+const TOY_SAY = {
+  bonk:   { got: () => 'It\'s the BONK GLOVE! Press ' + TOYWORD + ' and BONK things!', big: ['', 'BIGGER BONK GLOVE!', 'GIANT BONK GLOVE!!!'] },
+  bubble: { got: () => 'It\'s the BUBBLE BLOOPER! Press ' + TOYWORD + ', then BOUNCE on your bubble!', big: ['', 'BIGGER BUBBLES!', 'GIANT BUBBLES!!!'] },
+  slurp:  { got: () => 'It\'s the SUPER SLURPER! HOLD ' + TOYWORD + ' and things fly to you!', big: ['', 'BIGGER SLURPS!', 'GIANT SLURPS!!!'] },
+};
+function toyEvent(type, d) {
+  const pl = W.player;
+  switch (type) {
+    case 'gift': sfx.gift(); confettiAt(d.x, d.y + 1, d.z, 9); fxRing(d.x, d.y + 0.1, d.z, 0xffeb3b, 3); showMsg(TOYS[d.toy].name + '!', 2.4); showTip(TOY_SAY[d.toy].got() + (toysHad().length > 1 ? (touchUI ? '  Tap its picture to swap toys.' : '  R swaps toys.') : ''), 9); hud(); popToyBtn(); return true;
+    case 'toyPick': sfx.toyPick(); showMsg(TOYS[d].name, 0.8); hud(); popToyBtn(); return true;
+    case 'toyGrow': sfx.toyGrow(); confettiAt(pl.x, pl.y + 1.4, pl.z, 10); fxRing(pl.x, pl.y + 0.1, pl.z, 0xff4081, 3.5); cam.shake = Math.max(cam.shake, 0.2); showMsg(TOY_SAY[d.id].big[d.size], 2.2); hud(); popToyBtn(); return true;
+    case 'glove': sfx.glove(); return true;
+    case 'bonk': sfx.bonk(); cam.shake = Math.max(cam.shake, 0.28); burst(d.x, d.y, d.z, 0xffffff, 10, 7); burst(d.x, d.y, d.z, 0xffeb3b, 10, 5); fxRing(d.x, d.y, d.z, 0xffeb3b, 2.2, pl.face); showMsg(d.n > 1 ? 'BONK! x' + d.n : 'BONK!', 0.55); hud(); return true;
+    case 'strike': sfx.bonk(); showMsg('BONK BONK! STRIKE!', 1.4); confettiAt(d.cx, d.y + 0.8, d.cz, 4); hud(); return true;
+    case 'button': sfx.button(); cam.shake = Math.max(cam.shake, 0.35); confettiAt(d.x, d.y, d.z, 7); showMsg('BONK! It opens!', 1.6); return true;
+    case 'unfold': sfx.unfold(); burst(d.cx, d.cy + 0.3, d.cz, 0xffeb3b, 14, 5); fxRing(d.cx, d.cy + 0.15, d.cz, 0xffeb3b, (d.r || 2) * 1.5); return true;
+    case 'kingBoing': sfx.boing(); fxRing(W.kit.glove.x, pl.y + 1, W.kit.glove.z, 0xea80fc, 2, pl.face); showTip('👑 "Ho ho! That tickles! I am much too bouncy for that!"', 3); return true;
+    case 'gooPop': sfx.splat(); burst(d.x, 0.3, d.z, 0xd500f9, 12, 3.5); return true;
+    case 'bubble': sfx.bubble(); return true;
+    case 'bubbleTap': sfx.bubbleBounce(); return true;
+    case 'bubbleGloopy': sfx.bubbleGloopy(); showMsg('BLOOP! He\'s floating!', 1.1); burst(d.x, d.y, d.z, 0xbff4ff, 14, 4); hud(); return true;
+    case 'bubbleBounce': sfx.bubbleBounce(); burst(pl.x, pl.y, pl.z, 0xbff4ff, 12, 4); fxRing(pl.x, pl.y + 0.1, pl.z, 0x8ff0ff, 2); hud(); return true;
+    case 'bubblePop': sfx.bubblePop(); burst(d.x, d.y, d.z, 0xbff4ff, 12, 4.5); burst(d.x, d.y, d.z, 0xffb0f0, 6, 4.5); return true;
+    case 'toyEmpty': sfx.toyEmpty(); burst(pl.x + Math.sin(pl.face) * 0.7, pl.y + 0.7, pl.z + Math.cos(pl.face) * 0.7, 0xffffff, 3, 1); return true;
+    case 'slurpGrab': sfx.slurpGrab(); return true;
+    case 'tickled': sfx.tickle(); showMsg('HEE HEE HEE!', 1.2); burst(d.cx, d.y + 1, d.cz, 0xffb0f0, 14, 4); hud(); return true;
+    case 'bolt': sfx.bolt(); toyHud(); $('hudBolts').animate([{ transform: 'scale(1.18)' }, { transform: 'none' }], 120); { const n = progress.bolts - W.bolts.length; if (n > 0 && n % 100 === 0) { sfx.bit(); showMsg('🔩 ' + n + ' BOLTS! 🔩', 1.6); confettiAt(pl.x, pl.y + 1, pl.z); } } return true;
+  }
+  return false;
+}
+
+// ----- the HUD: bolts, and the toy in his hand (a big button: tap it for the next toy) -----
+const TOY_PIC = {
+  bonk: '<svg viewBox="0 0 64 64"><path d="M14 52 h22 v9 h-22z" fill="#fff" stroke="#3a1a70" stroke-width="3"/><path d="M12 50 C2 34 8 8 32 6 C52 5 60 18 56 32 C54 44 44 51 36 51 Z" fill="#ff2d3f" stroke="#3a1a70" stroke-width="3"/><path d="M12 38 C4 24 18 18 23 28 C26 34 34 34 40 33" fill="none" stroke="#3a1a70" stroke-width="3" stroke-linecap="round"/><ellipse cx="40" cy="15" rx="9" ry="4" fill="#fff" opacity=".6"/></svg>',
+  bubble: '<svg viewBox="0 0 64 64"><path d="M30 38 L44 60" stroke="#ffd23f" stroke-width="7" stroke-linecap="round"/><circle cx="26" cy="26" r="21" fill="#8ff0ff" fill-opacity=".45" stroke="#ff5fb0" stroke-width="5"/><path d="M13 22 A15 15 0 0 1 26 11" fill="none" stroke="#fff" stroke-width="5" stroke-linecap="round"/><circle cx="53" cy="17" r="7" fill="#c9a8ff" fill-opacity=".5" stroke="#fff" stroke-width="2.5"/></svg>',
+  slurp: '<svg viewBox="0 0 64 64"><circle cx="17" cy="47" r="13" fill="#2fe0b0" stroke="#3a1a70" stroke-width="3"/><path d="M20 36 L40 6 L60 28 L30 45 Z" fill="#9a5cff" stroke="#3a1a70" stroke-width="3" stroke-linejoin="round"/><path d="M39 5 L61 29" stroke="#ffd23f" stroke-width="7" stroke-linecap="round"/><path d="M56 6 q4 3 4 8 M48 2 l3 1" stroke="#fff" stroke-width="3" fill="none" stroke-linecap="round"/></svg>',
+};
+let toyShown = '';
+function popToyBtn() { const b = $('toyBtn'); b.classList.remove('pop'); void b.offsetWidth; b.classList.add('pop'); }
+function toyHud() {
+  const id = toyInHand(), n = progress.bolts || 0, b = $('toyBtn');
+  $('hudBolts').hidden = !n; $('hudBolts').textContent = '🔩 ' + Math.max(0, n - W.bolts.length);
+  document.body.classList.toggle('no-toy', !id); b.hidden = !id; if (!id) { toyShown = ''; return; }
+  const key = id + toysHad().length; if (key !== toyShown) { toyShown = key; b.innerHTML = TOY_PIC[id] + (toysHad().length > 1 ? '<span class="key">' + (touchUI ? '⟳' : 'R') + '</span>' : '') + '<div class="grow"><i></i></div>'; b.setAttribute('aria-label', TOYS[id].name + ': tap for the next toy'); }
+  const s = toySize(id), g = TOYS[id].grow, from = s ? g[s - 1] : 0; b.querySelector('i').style.width = s > 1 ? '100%' : Math.min(100, (progress.toys[id] - from) / (g[s] - from) * 100) + '%';
+}
+document.getElementById('toyBtn').addEventListener('pointerdown', e => { e.preventDefault(); e.stopPropagation(); wakeAudio(); if (mode === 'play') { toysHad().length > 1 ? nextToy() : popToyBtn(); } });
+
+// ---------- the Rocket Junkyard, drawn: scrap-deck islands, belts, magnets, cranes, launchers, heaps of old rockets, a sunset full of junk ----------
+// Called from buildLevel (junkIslandGeo for every island, buildJunk once), syncVisuals (syncJunk) and onEvent (junkEvent). Drawing and sound only.
+const JC = { rust: 0xb5562b, rust2: 0x8f4526, steel: 0x9aa5b4, steel2: 0x6f7b96, dark: 0x3a4154, haz: 0xffc400, black: 0x23252e, white: 0xece6d6, red: 0xe0452f, teal: 0x2fa8a0, tyre: 0x2a2a32, rubber: 0x343846, wood: 0xc98a4a, glass: 0x7fd8ff };
+const junkMat = new THREE.MeshStandardMaterial({ vertexColors: true, flatShading: true, roughness: 0.7, metalness: 0.15, side: THREE.DoubleSide });
+let junkSignTex = null;
+function junkSign() {   // the painted sign over the way in (made once)
+  if (junkSignTex) return junkSignTex;
+  const cv = document.createElement('canvas'); cv.width = 1024; cv.height = 256; const x = cv.getContext('2d');
+  x.fillStyle = '#7a3a22'; x.fillRect(0, 0, 1024, 256); x.fillStyle = '#b5562b'; x.fillRect(14, 14, 996, 228);
+  for (let i = -1; i < 30; i++) { x.fillStyle = i % 2 ? '#ffc400' : '#23252e'; x.beginPath(); x.moveTo(i * 40, 0); x.lineTo(i * 40 + 40, 0); x.lineTo(i * 40 + 16, 24); x.lineTo(i * 40 - 24, 24); x.fill(); x.beginPath(); x.moveTo(i * 40, 232); x.lineTo(i * 40 + 40, 232); x.lineTo(i * 40 + 16, 256); x.lineTo(i * 40 - 24, 256); x.fill(); }
+  x.font = '900 88px "Arial Black", "Arial Rounded MT Bold", Arial, sans-serif'; x.textAlign = 'center'; x.textBaseline = 'middle'; x.lineJoin = 'round';
+  x.lineWidth = 18; x.strokeStyle = '#3a1c10'; x.strokeText('ROCKET JUNKYARD', 512, 132); x.fillStyle = '#ffe9b0'; x.fillText('ROCKET JUNKYARD', 512, 132);
+  for (const [px, py] of [[40, 50], [984, 50], [40, 206], [984, 206]]) { x.fillStyle = '#9aa5b4'; x.beginPath(); x.arc(px, py, 11, 0, 6.3); x.fill(); x.fillStyle = '#3a4154'; x.fillRect(px - 9, py - 2, 18, 4); }
+  return (junkSignTex = new THREE.CanvasTexture(cv));
+}
+function junkRocket(tb, x, y, z, r, len, rx, ry, rz, body = JC.white, tip = JC.red) {   // an old rocket: hull, nose, a band, three fins; lying any way up
+  const e = new THREE.Euler(rx, ry, rz), at = (lx, ly, lz) => new THREE.Vector3(lx, ly, lz).applyEuler(e).add(new THREE.Vector3(x, y, z));
+  tb.add(geo.c, body, x, y, z, r, len, r, rx, ry, rz);
+  let q = at(0, len * 0.5 + r * 0.9, 0); tb.add(geo.cone, tip, q.x, q.y, q.z, r, r * 1.8, r, rx, ry, rz);
+  q = at(0, len * 0.22, 0); tb.add(geo.c, tip, q.x, q.y, q.z, r * 1.04, len * 0.1, r * 1.04, rx, ry, rz);
+  q = at(0, -len * 0.5 - r * 0.2, 0); tb.add(geo.c, JC.dark, q.x, q.y, q.z, r * 0.7, r * 0.5, r * 0.7, rx, ry, rz);
+  for (let i = 0; i < 3; i++) { const a = i * 2.094; q = at(Math.cos(a) * r * 1.25, -len * 0.36, Math.sin(a) * r * 1.25); tb.add(geo.box, tip, q.x, q.y, q.z, r * 0.9, len * 0.3, r * 0.14, rx, ry - a, rz); }
+}
+// An island of the Junkyard. Its top is y = 0; the drawn edge is a little OUTSIDE where the game stands him, never inside.
+function junkIslandGeo(p) {
+  const tb = triBuf(), rnd = seedRand(p.x * 13.1 + p.z * 7.7 + 5), shade = (c, k = 0.14) => hexMix(c, 0x1a1020, rnd() * k);
+  if (p.r) {
+    const R = p.r + 0.3, n = 16, pt = (k, i, y = 0) => [Math.cos(i / n * 6.2832) * R * k, y, Math.sin(i / n * 6.2832) * R * k], mag = !!(p.carry || p.swing);
+    for (let i = 0; i < n; i++) {
+      const j = i + 1, c1 = mag ? (i % 2 ? JC.haz : 0xff8f00) : (i >> 1) % 2 ? JC.steel : JC.steel2, c2 = ((i + 1) >> 1) % 2 ? JC.rust : JC.rust2;
+      tb.tri([0, 0, 0], pt(0.5, j), pt(0.5, i), shade(c1, 0.1));
+      tb.quad(pt(0.5, i), pt(0.5, j), pt(0.86, j), pt(0.86, i), shade(mag ? JC.steel : c2));
+      tb.quad(pt(0.86, i), pt(0.86, j), pt(1, j), pt(1, i), i % 2 ? JC.haz : JC.black);
+      tb.quad(pt(1, i), pt(1, j), pt(1, j, -0.45), pt(1, i, -0.45), JC.dark);
+      tb.quad(pt(1, i, -0.45), pt(1, j, -0.45), pt(0.8, j, -0.75), pt(0.8, i, -0.75), JC.black);
+    }
+    for (let i = 0; i < 8; i++) { const a = i * 0.785 + 0.2; tb.add(geo.c6, JC.steel, Math.cos(a) * R * 0.68, 0.03, Math.sin(a) * R * 0.68, 0.11, 0.06, 0.11); }   // rivets
+    const k = R * 0.78, v = mag || p.ride ? 3 : Math.floor(rnd() * 3), H = Math.min(5, p.r * 0.9 + 1.2);
+    if (v === 0) {   // sitting on the nose of an old rocket, upside down
+      tb.add(geo.c, JC.white, 0, -0.7 - H / 2, 0, k, H, k).add(geo.c, JC.red, 0, -0.7 - H * 0.3, 0, k * 1.03, H * 0.14, k * 1.03).add(geo.cone, JC.red, 0, -0.7 - H - (p.r + 1) / 2, 0, k, p.r + 1, k, Math.PI);
+      for (let i = 0; i < 3; i++) { const a = i * 2.094 + 0.5; tb.add(geo.box, JC.red, Math.cos(a) * k * 1.2, -0.7 - H * 0.45, Math.sin(a) * k * 1.2, k * 0.6, H * 0.7, 0.2, 0, -a, 0); tb.add(geo.s, JC.glass, Math.cos(a + 1) * k * 0.96, -0.7 - H * 0.6, Math.sin(a + 1) * k * 0.96, 0.4); }
+    } else if (v === 1) {   // on a fat engine with three bells
+      tb.add(geo.c, JC.teal, 0, -0.7 - H * 0.35, 0, k, H * 0.7, k).add(geo.c, JC.white, 0, -0.7 - H * 0.2, 0, k * 1.03, H * 0.1, k * 1.03).add(geo.c, JC.dark, 0, -0.7 - H * 0.78, 0, k * 0.8, H * 0.2, k * 0.8);
+      for (let i = 0; i < 3; i++) { const a = i * 2.094; tb.add(geo.cone, JC.steel2, Math.cos(a) * k * 0.45, -0.7 - H - 0.5, Math.sin(a) * k * 0.45, k * 0.42, 1.8, k * 0.42).add(geo.s, 0xff9d3a, Math.cos(a) * k * 0.45, -0.7 - H - 1.3, Math.sin(a) * k * 0.45, k * 0.2); }
+    } else if (v === 2) {   // on a heap of crates, tyres and girders
+      for (let i = 0; i < 7; i++) { const s = k * (0.95 - i * 0.1), a = rnd() * 6.28, d = rnd() * k * 0.3; tb.add(geo.box, [JC.wood, JC.rust, JC.steel2, JC.teal, JC.rust2][i % 5], Math.cos(a) * d, -1.0 - k * 0.3 - i * k * 0.34, Math.sin(a) * d, s * 1.2, k * 0.42, s * 1.2, (rnd() - 0.5) * 0.2, rnd() * 3, (rnd() - 0.5) * 0.2); }
+      for (let i = 0; i < 4; i++) { const a = rnd() * 6.28; tb.add(geo.c, JC.tyre, Math.cos(a) * k * 0.9, -1.2 - rnd() * 2, Math.sin(a) * k * 0.9, 0.6, 0.35, 0.6, 1.57, a, 0); }
+      tb.add(geo.box, JC.haz, 0, -1.6, 0, R * 2.3, 0.3, 0.3, 0, rnd() * 3, 0.25);
+    } else if (p.ride) {   // a ledge bolted to the GIANT rocket's hull
+      tb.add(geo.c, JC.red, 0, -0.95, 0, k * 0.7, 0.4, k * 0.7).add(geo.box, JC.steel, 0, -1.3, 0, k * 1.5, 0.3, 0.4).add(geo.box, JC.steel, 0, -1.3, 0, 0.4, 0.3, k * 1.5);
+    } else {   // a magnet island: a thin plate of scrap, light enough to lift
+      tb.add(geo.c, JC.steel2, 0, -1.0, 0, k * 0.8, 0.6, k * 0.8).add(geo.box, JC.rust, 0.4, -1.5, 0.2, k, 0.5, k * 0.8, 0.2, 0.6, 0.1).add(geo.c, JC.tyre, -k * 0.5, -1.5, -0.3, 0.6, 0.35, 0.6, 1.2, 0, 0.4);
+    }
+  } else {
+    const w = p.w + 0.6, d = p.d + 0.6, along = p.belt ? Math.abs(p.belt[1]) >= Math.abs(p.belt[0]) : d >= w;
+    if (p.blink) {   // a drawer of the drawer machine: a tray with a handle, on two runners
+      tb.add(geo.box, JC.steel, 0, -0.2, 0, w, 0.4, d).add(geo.box, JC.haz, 0, -0.18, 0, w - 0.7, 0.4, d - 0.7).add(geo.box, JC.steel2, 0, -0.17, 0, w - 1.1, 0.4, d - 1.1).add(geo.box, JC.red, w / 2 + 0.1, -0.2, 0, 0.25, 0.5, d * 0.5);
+      for (const s of [-1, 1]) tb.add(geo.box, JC.dark, -w * 0.9, -0.5, s * d * 0.36, w * 2.2, 0.25, 0.25);
+    } else if (p.belt) {
+      tb.add(geo.box, JC.rubber, 0, -0.2, 0, w, 0.4, d);
+      for (const s of [-1, 1]) { if (along) tb.add(geo.box, JC.haz, s * (w / 2 - 0.12), -0.12, 0, 0.3, 0.5, d + 0.3).add(geo.c, JC.steel, 0, -0.22, s * d / 2, 0.36, w - 0.5, 0.36, 0, 0, 1.5708); else tb.add(geo.box, JC.haz, 0, -0.12, s * (d / 2 - 0.12), w + 0.3, 0.5, 0.3).add(geo.c, JC.steel, s * w / 2, -0.22, 0, 0.36, d - 0.5, 0.36, 1.5708, 0, 0); }
+      const L = along ? d : w, nl = Math.max(2, Math.round(L / 4));
+      for (let i = 0; i < nl; i++) { const q = -L / 2 + (i + 0.5) * L / nl, x = along ? 0 : q, z = along ? q : 0; tb.add(geo.box, JC.steel2, x, -0.9, z, along ? w * 0.8 : 0.5, 1.0, along ? 0.5 : d * 0.8).add(geo.box, JC.dark, x, -2.2, z, 0.35, 1.8, 0.35).add(geo.cone, 0xff9d3a, x, -3.3, z, 0.3, 0.6, 0.3, Math.PI); }
+    } else {   // a deck of plates on girders
+      const nx = Math.max(1, Math.round(w / 2.4)), nz = Math.max(1, Math.round(d / 2.4));
+      for (let i = 0; i < nx; i++) for (let j = 0; j < nz; j++) { const edge = i === 0 || j === 0 || i === nx - 1 || j === nz - 1; tb.add(geo.box, shade(edge ? ((i + j) % 2 ? JC.rust : JC.rust2) : (i + j) % 2 ? JC.steel : JC.steel2, 0.1), -w / 2 + (i + 0.5) * w / nx, -0.22, -d / 2 + (j + 0.5) * d / nz, w / nx - 0.06, 0.44, d / nz - 0.06); }
+      for (const s of [-1, 1]) tb.add(geo.box, JC.haz, s * w / 2, -0.25, 0, 0.16, 0.4, d + 0.16).add(geo.box, JC.haz, 0, -0.25, s * d / 2, w + 0.16, 0.4, 0.16).add(geo.box, JC.dark, s * w * 0.3, -0.8, 0, 0.5, 0.7, d * 0.96).add(geo.box, JC.dark, 0, -0.8, s * d * 0.3, w * 0.96, 0.7, 0.5);
+      junkRocket(tb, -w * 0.2, -2.3, 0, Math.min(w, d) * 0.16, d * 0.7, 1.5708, 0, 0); junkRocket(tb, w * 0.22, -2.6, 0.5, Math.min(w, d) * 0.13, d * 0.55, -1.5708, 0, 0, JC.teal, JC.haz);
+      for (let i = 0; i < 4; i++) tb.add(geo.box, [JC.wood, JC.rust][i % 2], (rnd() - 0.5) * w * 0.7, -1.6 - rnd(), (rnd() - 0.5) * d * 0.7, 1.3, 1.3, 1.3, rnd(), rnd() * 3, rnd());
+    }
+  }
+  return tb.done();
+}
+function buildJunk() {   // once, at the end of buildLevel, for a level whose theme is 'junk'
+  const J = junkInit(), L = W.L, rnd = seedRand(77), jk = G.junk = { cannons: [], arms: [], t: 0 };
+  const far = triBuf(), near = triBuf(), lights = [];
+  const busy = [...W.springs, ...W.checks, ...W.toys, ...W.crowd, ...J.cannons, ...J.peeks, ...(J.pinch ? [J.pinch] : []), ...(W.goal ? [W.goal] : []), { x: L.start[0], z: L.start[2] }], clear = (x, z, m) => busy.every(o => Math.hypot(o.x - x, o.z - z) > m);
+  const piece = (x, y, z, k) => {
+    if (k === 0) { const n = 2 + Math.floor(rnd() * 2); for (let i = 0; i < n; i++) near.add(geo.c, JC.tyre, x + (rnd() - 0.5) * 0.1, y + 0.15 + i * 0.3, z, 0.48, 0.28, 0.48); near.add(geo.c, JC.steel, x, y + n * 0.3 + 0.01, z, 0.22, 0.04, 0.22); }
+    else if (k === 1) near.add(geo.c, rnd() < 0.5 ? JC.teal : JC.red, x, y + 0.5, z, 0.38, 1, 0.38).add(geo.c, JC.haz, x, y + 0.62, z, 0.4, 0.14, 0.4);
+    else if (k === 2) near.add(geo.c, JC.white, x, y + 0.3, z, 0.5, 0.6, 0.5).add(geo.cone, JC.red, x, y + 1.1, z, 0.5, 1, 0.5).add(geo.s, JC.glass, x, y + 0.36, z + 0.42, 0.16);
+    else if (k === 3) near.add(geo.box, JC.red, x, y + 0.6, z, 0.12, 1.6, 0.9, 0, rnd() * 3, 0.4);
+    else { near.add(geo.c6, JC.steel, x, y + 1.4, z, 0.05, 2.8, 0.05).add(geo.c6, JC.dark, x, y + 0.1, z, 0.25, 0.2, 0.25); lights.push([x, y + 2.9, z]); }
+  };
+  for (const p of W.plats) {
+    if (p.belt || p.carry || p.swing || p.blink || p.ride) continue;
+    const s = p.r ? p.r : Math.min(p.w, p.d) / 2, n = Math.max(2, Math.round(s * 1.3));
+    for (let i = 0; i < n; i++) { const a = rnd() * 6.283, rr = p.r ? p.r * (0.78 + rnd() * 0.14) : 0, x = p.r ? p.x + Math.cos(a) * rr : p.x + (rnd() < 0.5 ? -1 : 1) * (p.w / 2 - 0.7 - rnd() * 0.5), z = p.r ? p.z + Math.sin(a) * rr : p.z + (rnd() - 0.5) * (p.d - 1.2);
+      if (clear(x, z, 1.25) && !(p.r && Math.abs(x - p.x) < 1.3)) piece(x, p.y, z, Math.floor(rnd() * 5)); }
+  }
+  { const z = L.start[2] - 8.4, sx = L.start[0] - 6.6, sg = new THREE.Mesh(new THREE.PlaneGeometry(7.6, 1.9), new THREE.MeshBasicMaterial({ map: junkSign() })); sg.position.set(sx, L.start[1] + 4.3, z); sg.rotation.y = 0.22; G.root.add(sg);   // beside the way in, not over it: the camera never meets it
+    for (const s of [-0.2, 1]) { near.add(geo.box, JC.steel2, sx + s * 3.4, L.start[1] + 2.4, z - 0.25 + s * 0.8, 0.3, 5.2, 0.3).add(geo.box, JC.dark, sx + s * 3.4, L.start[1] + 0.2, z - 0.25 + s * 0.8, 0.8, 0.4, 0.8); lights.push([sx + s * 3.4, L.start[1] + 5.6, z - 0.25 + s * 0.8]); } near.add(geo.box, JC.dark, sx, L.start[1] + 4.3, z - 0.14, 7.9, 2.2, 0.14, 0, 0.22, 0); }
+  // cranes: a mast and an arm for each swinging deck; a rail in the sky and a magnet for each island that is carried
+  W.plats.forEach((p, i) => {
+    if (!p.carry && !p.swing) return;
+    const mb = triBuf().add(geo.c, JC.red, 0, 4.9, 0, 1.15, 0.8, 1.15).add(geo.c, JC.steel, 0, 4.42, 0, 1.25, 0.2, 1.25).add(geo.c, JC.white, 0, 5.0, 0, 1.17, 0.2, 1.17);
+    for (let q = 0; q < 3; q++) { const a = q * 2.094 + 0.4, x0 = Math.cos(a) * p.r * 0.92, z0 = Math.sin(a) * p.r * 0.92, x1 = Math.cos(a) * 0.9, z1 = Math.sin(a) * 0.9; mb.quad([x0, 0, z0], [x0 + 0.1, 0, z0 + 0.1], [x1 + 0.1, 4.4, z1 + 0.1], [x1, 4.4, z1], JC.black); }
+    mb.add(geo.c6, JC.black, 0, 5.3 + (p.carry ? 6 : 1.6), 0, 0.06, p.carry ? 12 : 3.2, 0.06);
+    const m = new THREE.Mesh(mb.done(), junkMat); m.castShadow = true; G.plats[i].g.add(m);
+    if (p.carry) {
+      const c = p.carry, a = [p.x, p.y + 17.3, p.z], b = [p.x + c[0], p.y + c[1] + 17.3, p.z + c[2]], l = Math.hypot(c[0], c[2]) || 1, ox = -c[2] / l * 0.4, oz = c[0] / l * 0.4;
+      far.quad([a[0] - ox, a[1], a[2] - oz], [a[0] + ox, a[1], a[2] + oz], [b[0] + ox, b[1], b[2] + oz], [b[0] - ox, b[1], b[2] - oz], JC.haz);
+      far.quad([a[0], a[1], a[2]], [a[0], a[1] - 0.7, a[2]], [b[0], b[1] - 0.7, b[2]], [b[0], b[1], b[2]], 0xd99a00);
+      for (const q of [a, b]) { far.add(geo.box, JC.steel2, q[0], q[1] + 0.2, q[2], 1.6, 0.9, 1.6).add(geo.cone, 0xff9d3a, q[0], q[1] - 0.9, q[2], 0.5, 1, 0.5, Math.PI); lights.push([q[0], q[1] + 1.1, q[2]]); }   // the rail floats on two little thrusters: a pylon here stood in the camera's way
+    } else {
+      const s = p.swing, top = p.y + 8.6;
+      far.add(geo.box, JC.haz, s[0], top - 14, s[1], 1.1, 30, 1.1).add(geo.box, JC.white, s[0], top - 1.4, s[1], 2, 1.8, 2).add(geo.box, JC.dark, s[0], top - 1.3, s[1], 2.1, 0.8, 1.5);
+      for (let q = 0; q < 9; q++) far.add(geo.box, JC.black, s[0], top - 3 - q * 3, s[1], 1.2, 0.25, 1.2);
+      const ab = triBuf().add(geo.box, JC.haz, (s[2] - 2.5) / 2, 0, 0, s[2] + 5.5, 0.6, 0.6).add(geo.box, JC.dark, -3.4, -0.5, 0, 2, 1.5, 1.5).add(geo.box, JC.steel, s[2], 0, 0, 1, 0.9, 1);
+      for (let q = 0; q < 5; q++) ab.add(geo.box, JC.black, q * s[2] / 5 + 0.8, 0, 0, 0.2, 0.7, 0.7);
+      const arm = new THREE.Mesh(ab.done(), junkMat); arm.position.set(s[0], top, s[1]); G.root.add(arm); jk.arms.push({ arm, p }); lights.push([s[0], top + 1.2, s[1]]);
+    }
+  });
+  // the drawer machine: one big box the blinking decks slide into, with a slot, a lamp and a chimney for each
+  jk.drawers = []; W.plats.forEach((p, i) => { if (p.blink && p.w) jk.drawers.push({ p, v: G.plats[i], k: 0 }); });
+  if (jk.drawers.length) {
+    const zs = jk.drawers.map(q => q.p.z), ys = jk.drawers.map(q => q.p.y), z0 = Math.max(...zs) + 3.2, z1 = Math.min(...zs) - 3.2, y = (Math.min(...ys) + Math.max(...ys)) / 2, x = jk.drawers[0].p.x - jk.drawers[0].p.w / 2 - 2.9;
+    far.add(geo.box, JC.teal, x, y - 0.3, (z0 + z1) / 2, 4.6, 5.4, z0 - z1).add(geo.box, JC.dark, x, y + 2.5, (z0 + z1) / 2, 5, 0.4, z0 - z1 + 0.4).add(geo.box, JC.dark, x, y - 3.2, (z0 + z1) / 2, 5, 0.5, z0 - z1 + 0.4).add(geo.cone, JC.steel2, x, y - 5.4, (z0 + z1) / 2, 2.6, 4, 2.6, Math.PI);
+    for (const q of jk.drawers) { const p = q.p; far.add(geo.box, JC.black, x + 2.2, p.y - 0.25, p.z, 0.3, 0.9, p.d + 0.9).add(geo.box, JC.haz, x + 2.32, p.y + 0.45, p.z, 0.1, 0.25, p.d + 0.9).add(geo.c, JC.steel, x - 0.6, y + 3.8, p.z, 0.45, 2.4, 0.45).add(geo.c, JC.red, x - 0.6, y + 4.9, p.z, 0.52, 0.3, 0.52); lights.push([x + 1.6, y + 2.95, p.z]); }
+  }
+  // the launchers: a drum, and a fat red tube that leans the way it fires
+  const tubeG = triBuf().add(new THREE.CylinderGeometry(1.05, 0.88, 2.3, 14, 1, true), JC.red, 0, 1.15, 0).add(new THREE.CylinderGeometry(1.0, 0.97, 0.34, 14, 1, true), JC.white, 0, 1.5, 0).add(new THREE.TorusGeometry(1.05, 0.13, 6, 14), JC.haz, 0, 2.3, 0, 1, 1, 1, 1.5708).done();
+  const drumG = triBuf().add(geo.c, JC.dark, 0, 0.14, 0, 1.35, 0.28, 1.35).add(geo.c, JC.haz, 0, 0.3, 0, 1.2, 0.06, 1.2).add(geo.box, JC.steel2, -1.25, 0.6, 0, 0.3, 1.2, 0.7).add(geo.box, JC.steel2, 1.25, 0.6, 0, 0.3, 1.2, 0.7).add(geo.s, JC.haz, -1.25, 1.2, 0, 0.3).add(geo.s, JC.haz, 1.25, 1.2, 0, 0.3).done();
+  for (const c of J.cannons) {
+    const g = new THREE.Group(), drum = new THREE.Mesh(drumG, junkMat), tube = new THREE.Mesh(tubeG, junkMat);
+    g.position.set(c.x, c.y, c.z); g.rotation.y = c.face; tube.rotation.x = 0.42; tube.castShadow = drum.castShadow = true; g.add(drum, tube); G.root.add(g); jk.cannons.push({ g, tube, c });
+  }
+  const many = (g, m, n) => { const o = new THREE.InstancedMesh(g, m, Math.max(1, n)); o.frustumCulled = false; G.root.add(o); return o; };
+  jk.beads = many(new THREE.SphereGeometry(0.15, 8, 6), new THREE.MeshBasicMaterial({ color: 0xfff2a8 }), J.cannons.length * 12);
+  // the arrows that run along every belt
+  jk.chev = []; for (const p of J.belts) { const along = Math.abs(p.belt[1]) >= Math.abs(p.belt[0]), len = (along ? p.d : p.w), n = Math.round(len / 1.5); for (let i = 0; i < n; i++) jk.chev.push({ p, i, n, len, wide: (along ? p.w : p.d) - 1 }); }
+  const cg = triBuf(); cg.tri([-0.5, 0, -0.42], [0.5, 0, -0.42], [0, 0, 0.1], 0xffffff); cg.tri([-0.5, 0, -0.42], [0, 0, 0.1], [0, 0, 0.42], 0xffffff); cg.tri([0.5, 0, -0.42], [0, 0, 0.42], [0, 0, 0.1], 0xffffff);
+  jk.chevM = many(cg.done(), new THREE.MeshBasicMaterial({ color: 0xffd740, side: THREE.DoubleSide }), jk.chev.length);
+  // far away: mountains of old rockets, a GIANT one standing behind the launch pad, a great crane against the sun
+  const heap = (x, y, z, S, n) => {
+    far.add(geo.ico, JC.rust2, x, y, z, S, S * 0.55, S * 0.9).add(geo.ico, 0x6a4a5a, x + S * 0.5, y - S * 0.1, z + S * 0.3, S * 0.7, S * 0.4, S * 0.7).add(geo.ico, JC.rust, x - S * 0.5, y - S * 0.12, z - S * 0.2, S * 0.6, S * 0.42, S * 0.6);
+    for (let i = 0; i < n; i++) { const a = rnd() * 6.283, d = rnd() * S * 0.8, r = S * (0.05 + rnd() * 0.05); junkRocket(far, x + Math.cos(a) * d, y + S * 0.5 * (1 - d / S) + r, z + Math.sin(a) * d * 0.9, r, r * (4 + rnd() * 3), (rnd() - 0.5) * 2, rnd() * 3, (rnd() - 0.5) * 2, [JC.white, JC.teal, 0xd9d2c0, JC.steel][i % 4], [JC.red, JC.haz, JC.red, 0xff7a3a][i % 4]); }
+    for (let i = 0; i < n; i++) { const a = rnd() * 6.283, d = rnd() * S * 0.9; far.add(geo.box, [JC.wood, JC.steel2, JC.teal, JC.dark][i % 4], x + Math.cos(a) * d, y + S * 0.45 * (1 - d / S), z + Math.sin(a) * d * 0.9, S * 0.1, S * 0.1, S * 0.1, rnd(), rnd() * 3, rnd()); }
+    lights.push([x, y + S * 0.62, z]);
+  };
+  heap(-48, -14, -40, 20, 8); heap(52, -20, -120, 26, 10); heap(-62, -8, -215, 28, 10); heap(58, 4, -330, 24, 9); heap(-20, -30, -110, 16, 6);
+  junkRocket(far, -46, 10, -372, 5, 36, 0.25, 0.4, 0.3, 0xd9d2c0, JC.teal); heap(-46, -20, -372, 22, 7); heap(60, -6, -250, 22, 8);
+  far.add(geo.box, JC.haz, 34, 20, -378, 2.2, 90, 2.2).add(geo.box, JC.haz, 20, 62, -378, 46, 2, 2, 0, 0, -0.12).add(geo.box, JC.dark, 44, 60, -378, 8, 5, 4).add(geo.c6, JC.black, 2, 52, -378, 0.2, 20, 0.2).add(geo.c, JC.red, 2, 41, -378, 2.4, 1.6, 2.4);
+  for (let q = 0; q < 12; q++) far.add(geo.box, JC.black, 34, -18 + q * 7, -378, 2.5, 0.5, 2.5); lights.push([-2, 65.4, -378], [34, 66, -378]);
+  // the GIANT rocket he climbs: one hull that rises with its decks, and its fire
+  if (J.ride) {
+    const rp = J.ride.plats, top = rp[rp.length - 1], base = rp[0], R = 5.5, y0 = -34, y1 = top.y - base.y - 0.6, sb = triBuf();
+    sb.add(geo.c, JC.white, 0, (y0 + y1) / 2, 0, R, y1 - y0, R).add(geo.c, JC.red, 0, y1 - 1.1, 0, R * 1.02, 1.8, R * 1.02).add(geo.c, JC.red, 0, -7, 0, R * 1.02, 2.4, R * 1.02).add(geo.c, JC.teal, 0, -18, 0, R * 1.02, 1.4, R * 1.02).add(geo.c, JC.haz, 0, -27, 0, R * 1.02, 1, R * 1.02).add(geo.c, JC.dark, 0, y0 - 1, 0, R * 0.82, 2, R * 0.82);
+    for (let i = 0; i < 4; i++) { const a = i * 1.571 + 0.785; sb.add(geo.box, JC.red, Math.cos(a) * (R + 2.4), y0 + 5.5, Math.sin(a) * (R + 2.4), 5.4, 12, 0.7, 0, -a, 0).add(geo.box, JC.red, Math.cos(a) * (R + 1), y0 + 13, Math.sin(a) * (R + 1), 2.6, 4, 0.7, 0, -a, 0); }
+    for (let i = 0; i < 9; i++) { const a = 0.5 + i * 0.7 + (i % 2) * 0.3, y = 5 - i * 4.2; sb.add(geo.s, JC.glass, Math.cos(a) * R * 0.95, y, Math.sin(a) * R * 0.95, 1.0).add(geo.s, JC.haz, Math.cos(a) * R * 0.85, y, Math.sin(a) * R * 0.85, 1.3); }
+    for (let i = 0; i < 16; i++) { const a = rnd() * 6.283, y = y1 - 2 - rnd() * 30; sb.add(geo.box, [JC.rust, JC.steel, JC.rust2, 0xd9d2c0][i % 4], Math.cos(a) * R * 0.97, y, Math.sin(a) * R * 0.97, 0.3, 1.2 + rnd() * 1.6, 1.4 + rnd() * 1.4, 0, -a, 0); }
+    for (let i = 0; i < 3; i++) { const a = i * 2.094; sb.add(geo.cone, JC.steel2, Math.cos(a) * 2.4, y0 - 3.5, Math.sin(a) * 2.4, 2, 4.5, 2); }
+    const ship = new THREE.Mesh(sb.done(), new THREE.MeshStandardMaterial({ vertexColors: true, flatShading: true, roughness: 0.6, metalness: 0.1, emissive: 0xffd0a0, emissiveIntensity: 0.16 })); ship.position.set(top.x, base.y, top.z); ship.frustumCulled = false; ship.receiveShadow = true; G.root.add(ship);
+    const fire = new THREE.Mesh(new THREE.ConeGeometry(1, 1, 10, 1, true), new THREE.MeshBasicMaterial({ color: 0xffa030, transparent: true, opacity: 0.85, side: THREE.DoubleSide, fog: false })); fire.rotation.x = Math.PI; fire.position.y = y0 - 9; fire.visible = false; ship.add(fire);
+    jk.ship = { ship, fire, y0 }; far.add(geo.box, JC.haz, top.x + 9, base.y - 20, top.z - 6, 1.2, 40, 1.2).add(geo.box, JC.haz, top.x - 9, base.y - 20, top.z - 6, 1.2, 40, 1.2).add(geo.box, JC.dark, top.x, base.y - 38, top.z, 22, 2, 22); heap(top.x, base.y - 52, top.z, 22, 6);
+    lights.push([top.x + 9, base.y + 0.6, top.z - 6], [top.x - 9, base.y + 0.6, top.z - 6]);
+  }
+  const farM = new THREE.Mesh(far.done(), junkMat); farM.frustumCulled = false; G.root.add(farM);
+  const nearM = new THREE.Mesh(near.done(), junkMat); nearM.frustumCulled = false; nearM.castShadow = true; G.root.add(nearM);
+  jk.lights = many(new THREE.SphereGeometry(0.24, 8, 6), new THREE.MeshBasicMaterial({ color: 0xff3b30 }), lights.length);
+  lights.forEach((q, i) => { _q.identity(); jk.lights.setMatrixAt(i, _m4.compose(_v.set(q[0], q[1], q[2]), _q, _s.setScalar(q[1] > 40 ? 4 : 1))); });
+  // junk that drifts in the sky
+  const dg = triBuf().add(geo.box, JC.steel2, 0, 0, 0, 1.6, 0.2, 1.1).add(geo.cone, JC.red, 0.9, 0.5, 0, 0.5, 1.2, 0.5, 0, 0, -1).add(geo.c, JC.tyre, -0.8, 0.3, 0.2, 0.5, 0.3, 0.5, 1).add(geo.box, JC.haz, 0, -0.3, 0.3, 0.3, 0.3, 1.5).done();
+  const nd = liteGfx ? 36 : 80; jk.drift = many(dg, junkMat, nd);
+  for (let i = 0; i < nd; i++) { const side = i % 2 ? 1 : -1; _e.set(rnd() * 6, rnd() * 6, rnd() * 6); jk.drift.setMatrixAt(i, _m4.compose(_v.set(side * (16 + rnd() * 70), -22 + rnd() * 70, 30 - rnd() * 410), _q.setFromEuler(_e), _s.setScalar(0.7 + rnd() * rnd() * 4))); }
+  // the low sun
+  const sm = (size, color, op) => { const m = new THREE.Mesh(new THREE.PlaneGeometry(size, size), new THREE.MeshBasicMaterial({ map: blobTex, color, transparent: true, opacity: op, blending: THREE.AdditiveBlending, depthWrite: false, fog: false })); m.renderOrder = -7; m.frustumCulled = false; G.root.add(m); return m; };
+  jk.sun = [sm(420, 0xff8a3a, 0.75), sm(150, 0xffe9b0, 1)];
+  // the bouncy toy of this world is a stack of tyres (the 'shroom' toy, in junkyard dress)
+  const tyreG = triBuf().add(geo.c, JC.tyre, 0, 0.16, 0, 0.62, 0.3, 0.62).add(geo.c, 0x3a3a46, 0, 0.46, 0, 0.6, 0.3, 0.6).add(geo.c, JC.haz, 0, 0.62, 0, 0.3, 0.04, 0.3).add(geo.c, JC.steel, 0, 0.32, 0, 0.64, 0.03, 0.64).done();
+  W.toys.forEach((t, i) => { if (t.k === 'shroom') { G.toys[i].geometry = tyreG; G.toys[i].material = junkMat; } });
+  // Gloopies of the Junkyard wear a nut for a hat
+  const nutG = triBuf().add(geo.c6, JC.steel, 0, 0, 0, 0.3, 0.2, 0.3).add(geo.c6, JC.dark, 0, 0.02, 0, 0.14, 0.2, 0.14).done();
+  for (const m of G.enemies) { const nut = new THREE.Mesh(nutG, junkMat); nut.position.set(0, 1.0, 0); nut.rotation.z = 0.2; m.add(nut); }
+  // Junkyard Pinch: a crab made of scrap, with a shiny bolt in one claw
+  if (J.pinch) {
+    const pb = triBuf().add(geo.s, JC.rust, 0, 0.55, 0, 0.95, 0.5, 0.72).add(geo.s, JC.teal, 0, 0.78, -0.05, 0.72, 0.34, 0.56).add(geo.c6, JC.steel, 0, 1.12, 0, 0.2, 0.12, 0.2).add(geo.box, JC.black, 0, 0.5, 0.68, 0.36, 0.06, 0.06);
+    for (const s of [-1, 1]) { for (let i = 0; i < 3; i++) pb.add(geo.box, JC.steel2, s * 1.05, 0.28, (i - 1) * 0.42, 0.7, 0.1, 0.1, 0, 0, -s * 0.65); pb.add(geo.c6, JC.steel, s * 0.3, 1.2, 0.42, 0.05, 0.5, 0.05).add(geo.s, 0xffffff, s * 0.3, 1.5, 0.42, 0.18).add(geo.s, 0x16203a, s * 0.3, 1.5, 0.57, 0.09); }
+    const cb = triBuf().add(geo.box, JC.steel2, 0, 0.3, 0, 0.14, 0.6, 0.14).add(geo.s, JC.red, 0, 0.75, 0, 0.34, 0.38, 0.26).add(geo.cone, JC.red, -0.16, 1.2, 0, 0.15, 0.55, 0.15, 0, 0, 0.25).add(geo.cone, JC.red, 0.16, 1.2, 0, 0.15, 0.55, 0.15, 0, 0, -0.25).done();
+    const pg = pb.done(), crab = k => { const g = new THREE.Group(), body = new THREE.Mesh(pg, junkMat), cl = [-1, 1].map(s => { const m = new THREE.Mesh(cb, junkMat); m.position.set(s * 1.0, 0.6, 0.35); m.castShadow = true; g.add(m); return m; });
+      body.castShadow = true; g.add(body); g.scale.setScalar(1.35); G.root.add(g); return { g, cl, k }; };
+    jk.crabs = [crab(J.pinch), ...J.peeks.map(crab)];
+    const bolt = new THREE.Mesh(triBuf().add(geo.c6, 0xffd740, 0, 1.25, 0, 0.09, 0.5, 0.09, 0, 0, 1.5708).add(geo.c6, 0xffb300, 0.25, 1.25, 0, 0.18, 0.12, 0.18, 0, 0, 1.5708).done(), junkMat); jk.crabs[0].cl[1].add(bolt);
+  }
+  syncJunk(0, W.player);
+}
+let junkTick = 0;
+function syncJunk(dt, pl) {
+  const jk = G.junk, J = junkInit(); jk.t += dt;
+  for (const q of jk.drawers) {   // a drawer slides into its machine instead of fading (it shakes first)
+    const p = q.p; q.k += ((p.on ? 0 : 1) - q.k) * Math.min(1, dt * 14); q.v.tm.opacity = 1; q.v.tm.depthWrite = true;
+    q.v.g.position.x = p.cx - q.k * (p.w + 1.2) + (p.warn ? Math.sin(clock * 55) * 0.05 : 0);
+  }
+  if (jk.ship) { const R = J.ride, s = jk.ship, up = R.on && R.lift < JK.LIFT_H - 0.5;
+    s.ship.position.y = R.plats[0].cy; s.fire.visible = R.on; s.fire.scale.set(3.2 + Math.random() * 0.5, (up ? 16 : 5) * (0.8 + Math.random() * 0.4), 3.2 + Math.random() * 0.5); s.fire.position.y = s.y0 - 3 - s.fire.scale.y / 2;
+    W.checks.forEach((c, i) => { G.checks[i].position.y = c.y; }); W.toys.forEach((t, i) => { G.toys[i].position.y = t.y; });
+    if (up && mode === 'play') { cam.shake = Math.max(cam.shake, 0.09); for (let i = 0; i < 2; i++) burst(s.ship.position.x + (Math.random() - 0.5) * 6, s.ship.position.y + s.y0 - 6, s.ship.position.z + (Math.random() - 0.5) * 6, Math.random() < 0.5 ? 0xffa030 : 0xfff0c0, 1, 7); if ((jk.rum = (jk.rum || 0) + dt) > 0.22) { jk.rum = 0; sfx.rumble(); } } }
+  for (const a of jk.arms) a.arm.rotation.y = -(a.p.sa === undefined ? a.p.swing[3] : a.p.sa);
+  for (const q of jk.cannons) { const k = q.c.kick; q.tube.scale.set(1 + k * 0.25, 1 - k * 0.3, 1 + k * 0.25); }
+  J.cannons.forEach((c, ci) => { for (let i = 0; i < 12; i++) { const a = junkArc(c, ((i / 12 + clock * 0.22) % 1) * c.T); _q.identity(); jk.beads.setMatrixAt(ci * 12 + i, _m4.compose(_v.set(a.x, a.y + 0.5, a.z), _q, _s.setScalar(i % 3 ? 0.7 : 1.3))); } });
+  jk.beads.instanceMatrix.needsUpdate = true;
+  jk.chev.forEach((h, i) => {
+    const p = h.p, sp = Math.hypot(p.belt[0], p.belt[1]) || 1, ux = p.belt[0] / sp, uz = p.belt[1] / sp, s = ((h.i / h.n * h.len + W.t * sp) % h.len + h.len) % h.len - h.len / 2, k = Math.min(1, (h.len / 2 - Math.abs(s)) * 2);
+    _e.set(0, Math.atan2(ux, uz), 0); jk.chevM.setMatrixAt(i, _m4.compose(_v.set(p.cx + ux * s, p.cy + 0.04, p.cz + uz * s), _q.setFromEuler(_e), _s.set(h.wide * k, 1, 1.5 * k)));
+  });
+  jk.chevM.instanceMatrix.needsUpdate = true;
+  jk.lights.material.color.setHex(Math.floor(clock * 1.6) % 2 ? 0xff3b30 : 0x5a1410);
+  jk.drift.position.set(Math.sin(clock * 0.07) * 5, Math.sin(clock * 0.11) * 3, 0); jk.drift.rotation.z = Math.sin(clock * 0.05) * 0.03;
+  jk.sun.forEach((m, i) => { m.position.set(camera.position.x + 70, camera.position.y - 30, camera.position.z - 385); });
+  for (const q of jk.crabs || []) { const k = q.k, run = k.state === 'run';
+    q.g.visible = k.state !== 'gone'; q.g.position.set(k.x, k.y + Math.abs(Math.sin(clock * (run ? 18 : 5))) * (run ? 0.25 : 0.07), k.z);
+    q.g.rotation.y = run ? -1.2 * (k.dir || 1) : Math.atan2(pl.x - k.x, pl.z - k.z) * 0.8; q.g.rotation.z = run ? Math.sin(clock * 30) * 0.16 : 0;
+    q.cl[0].rotation.z = k.state === 'wave' ? 0.5 + Math.sin(clock * 10) * 0.55 : 0.25 + Math.sin(clock * 2) * 0.08; q.cl[1].rotation.z = run ? -0.9 : -0.25 - Math.sin(clock * 2.3) * 0.08;
+    if (run && Math.random() < 0.5 && mode === 'play') burst(k.x, k.y + 0.3, k.z, 0xffd740, 1, 1.5); }
+  if (mode !== 'play') return;
+  const mc = junkMachine();
+  if (mc === 'belt' && (junkTick += dt) > 0.24) { junkTick = 0; sfx.belt(); }
+  if (pl.shot && pl.shot.t >= 0) burst(pl.x, pl.y + 0.3, pl.z, Math.random() < 0.5 ? 0xffab40 : 0xffffff, 2, 1.5);
+  if (mc === 'magnet' && Math.random() < 0.3) burst(pl.ground.cx + (Math.random() - 0.5) * 2, pl.ground.cy + 4.4, pl.ground.cz + (Math.random() - 0.5) * 2, 0x7df9ff, 1, 1);
+}
+function junkEvent(type, d) {
+  const pl = W.player;
+  if (type === 'cannonIn') { sfx.cannonIn(); showMsg('3, 2, 1...', 0.5); burst(d.x, d.y + 2.2, d.z, 0xffd740, 10, 2); }
+  else if (type === 'cannon') { sfx.cannon(); cam.shake = 0.5; showMsg('WHOOSH!', 0.9); burst(d.x, d.y + 2.2, d.z, 0xffab40, 36, 8); fxRing(d.x, d.y + 2.4, d.z, 0xffd180, 3.2); }
+  else if (type === 'cannonLand') { sfx.land(); burst(pl.x, pl.y + 0.1, pl.z, 0xffffff, 14, 4); fxRing(pl.x, pl.y + 0.08, pl.z, 0xffd180, 2); }
+  else if (type === 'magnet') { sfx.magnet(); showMsg('CLUNK!', 0.8); cam.shake = 0.25; burst(d.cx, d.cy + 4.4, d.cz, 0x7df9ff, 16, 4); }
+  else if (type === 'pinch') { sfx.pinch(); showTip('🦀 Junkyard Pinch: "Snip snap! That means hello in crab!"', 5); burst(d.x, d.y + 2, d.z, 0xff8a65, 14, 3); }
+  else if (type === 'peek') { sfx.pinch(); if (!G.junk.peeked) { G.junk.peeked = true; showTip('🦀 Who is that, peeking out of the scrap? "Snip snap!"', 4.5); } burst(d.x, d.y + 2, d.z, 0xff8a65, 8, 2.5); }
+  else if (type === 'peekRun') { sfx.pinch(); showMsg('SNIP SNAP!', 0.8); burst(d.x, d.y + 1, d.z, 0xffd740, 14, 4); }
+  else if (type === 'pinchRun') { sfx.pinch(); showMsg('SNIP SNAP!', 1); showTip('🦀 He snipped the bolt that held the GIANT rocket down! "Snip snap! Catch me next time!"', 5); burst(d.x, d.y + 1, d.z, 0xffd740, 24, 5); }
+  else if (type === 'liftoff') { sfx.cannon(); cam.shake = 0.8; showMsg('LIFT OFF!!!', 1.8); setTimeout(() => { if (mode === 'play' && W.junk && W.junk.ride && W.junk.ride.on) showTip('The GIANT rocket is TAKING OFF! Climb up, up, up to the top!', 6); }, 2200); }
+  else if (type === 'clunk') { sfx.clunk(); burst(d.cx, d.cy + 0.2, d.cz, 0xffd740, 10, 3); }
+}
 // ---------- move the 3D stuff to match the world ----------
 let roboMesh = null, roboLook = null, roboGold = false, clock = 0;
 function ensureRobo() {
@@ -1995,6 +2824,7 @@ function syncVisuals(dt) {
   G.coins.material.emissiveIntensity = 0.45 + 0.4 * Math.max(0, Math.sin(clock * 3.1)) ** 4;   // a glint
   W.springs.forEach((s, i) => { G.springs[i].pad.position.y = 0.35 - s.squish * 0.2; G.springs[i].g.visible = near(s, 110); });
   syncThings(dt, pl, near);
+  if (G.junk) syncJunk(dt, pl);   // r05-junk-draw
   W.checks.forEach((c, i) => { G.checks[i].visible = near(c, 120); const cl = G.checks[i].userData.cloth; cl.material.color.setHex(c.hit ? 0x00e676 : 0x9e9e9e); cl.rotation.y = Math.sin(clock * 4) * 0.25; });
   if (G.goal) { G.goal.position.y = W.goal.y + Math.sin(clock * 2) * 0.1; G.goal.rotation.y += dt; G.goal.userData.flame.scale.y = 0.8 + Math.random() * 0.5; }
   else if (W.goal && !G.goal) { G.goal = makeRocket(); G.goal.position.set(W.goal.x, W.goal.y, W.goal.z); G.root.add(G.goal); }
@@ -2019,6 +2849,7 @@ function syncVisuals(dt) {
   poseRobo(dt, pl);
   roboMesh.visible = !(pl.inv > 0 && Math.floor(clock * 15) % 2);
   goldShine(pl);
+  syncToys(dt, pl);   // r04-toys-draw
   // drop shadow on whatever island is under Robo
   let top = -Infinity;
   for (const p of W.plats) if (p.on && inside(p, pl.x, pl.z, 0) && p.cy <= pl.y + 0.05 && p.cy > top) top = p.cy;
@@ -2079,12 +2910,13 @@ const _qy = new THREE.Quaternion();
 'use strict';
 const $ = id => document.getElementById(id);
 const touchUI = /[?&]touch=1/.test(location.search) || (navigator.maxTouchPoints > 0 && matchMedia('(pointer: coarse)').matches);
-const JUMPWORD = touchUI ? 'JUMP' : 'SPACE', DASHWORD = touchUI ? 'DASH' : 'SHIFT';
+const JUMPWORD = touchUI ? 'JUMP' : 'SPACE', DASHWORD = touchUI ? 'DASH' : 'SHIFT', TOYWORD = touchUI ? 'TOY' : 'F';
 
 // ---------- keys ----------
-const keys = new Set(); let jumpHit = false, bopHit = false, dashHit = false;
+const keys = new Set(); let jumpHit = false, bopHit = false, dashHit = false, toyHit = false;
 const KEYMAP = { ArrowLeft: 'left', a: 'left', A: 'left', ArrowRight: 'right', d: 'right', D: 'right', ArrowUp: 'up', w: 'up', W: 'up', ArrowDown: 'down', s: 'down', S: 'down',
-                 ' ': 'jump', x: 'bop', X: 'bop', Shift: 'dash', c: 'dash', C: 'dash', z: 'dash', Z: 'dash', q: 'camL', Q: 'camL', e: 'camR', E: 'camR' };
+                 ' ': 'jump', x: 'bop', X: 'bop', Shift: 'dash', c: 'dash', C: 'dash', z: 'dash', Z: 'dash', q: 'camL', Q: 'camL', e: 'camR', E: 'camR',
+                 f: 'toy', F: 'toy', v: 'toy', V: 'toy', r: 'toyNext', R: 'toyNext', 1: 'toy1', 2: 'toy2', 3: 'toy3' };   // the toy wheel
 addEventListener('keydown', e => {
   wakeAudio();
   const k = KEYMAP[e.key];
@@ -2093,17 +2925,19 @@ addEventListener('keydown', e => {
   if (mode !== 'play') { menuKey(e.key, e.repeat); return; }
   if (e.key === 'Escape' || e.key === 'Enter') { if (!e.repeat) pauseGame(); return; }
   if (!k) return;
-  if (e.repeat && !keys.has(k) && (k === 'jump' || k === 'bop' || k === 'dash')) return;   // still held from a menu: not a jump
+  if (k === 'toyNext' || k === 'toy1' || k === 'toy2' || k === 'toy3') { if (!e.repeat) k === 'toyNext' ? nextToy() : pickToy(TOY_IDS[k[3] - 1]); return; }
+  if (e.repeat && !keys.has(k) && (k === 'jump' || k === 'bop' || k === 'dash' || k === 'toy')) return;   // still held from a menu: not a jump
   if (!keys.has(k) && k === 'jump') jumpHit = true;
   if (!keys.has(k) && k === 'bop') bopHit = true;
   if (!keys.has(k) && k === 'dash') dashHit = true;
+  if (!keys.has(k) && k === 'toy') toyHit = true;
   keys.add(k);
 });
 addEventListener('keyup', e => { const k = KEYMAP[e.key]; if (k) keys.delete(k); });
 addEventListener('blur', () => keys.clear());
 
 // ---------- camera: follows behind Robo by itself; Q / E or drag to spin it ----------
-const cam = { yaw: 0, pitch: 0.42, dist: 10, tx: 0, ty: 0, tz: 0, manualT: 0, shake: 0,
+const cam = { giant: 0, yaw: 0, pitch: 0.42, dist: 10, tx: 0, ty: 0, tz: 0, manualT: 0, shake: 0,
               lx: 0, lz: 0, pull: 1, over: 0, kick: 0, foot: 0 };   // where it leads him to, how far it is pulled in (1 = not), the look from above, the speed kick (degrees of view)
 const CAM = { LEAD: 1.5, LEAD_K: 3.2, NEAR: 2.2, OVER: 0.3, FALL: 0.85, KICK_DASH: 7, KICK_GRIND: 5 };
 let drag = null;
@@ -2155,7 +2989,9 @@ function updateCamera(dt, mv) {
   const kick = p.dash > 0 ? CAM.KICK_DASH : p.grind || p.long ? CAM.KICK_GRIND : 0;
   cam.kick += (kick - cam.kick) * Math.min(1, dt * (kick > cam.kick ? 14 : 4));
   const fov = (camera.aspect < 1 ? 75 : 60) + cam.kick; if (Math.abs(camera.fov - fov) > 0.02) { camera.fov = fov; camera.updateProjectionMatrix(); }
-  const pitch = Math.min(1.3, cam.pitch + cam.over), cp = Math.cos(pitch), full = W.boss ? 13 : cam.dist, lookX = cam.tx + cam.lx, lookZ = cam.tz + cam.lz;
+  const giant = W.boss ? Math.max(0, Math.min(1, (W.boss.big - 1) / 0.3)) : 0;   // GIANT King Gloop (phase 3): the camera backs off and looks from higher, so Robo is not lost behind him (B9, D11). When he stands between it and Robo it also looks over his head. It never turns.
+  cam.giant += (giant - cam.giant) * Math.min(1, dt * 2);
+  const pitch = Math.min(1.3, cam.pitch + cam.over + 0.2 * cam.giant + (W.boss && G.bx ? 0.34 * (G.bx.fade || 0) : 0)), cp = Math.cos(pitch), full = W.boss ? 13 + 5 * cam.giant : cam.dist, lookX = cam.tx + cam.lx, lookZ = cam.tz + cam.lz;
   // rock between it and Robo: come in closer, smoothly, before it is in the way; never inside it; ease back out
   if (mode === 'play') {
     const ex = lookX + Math.sin(cam.yaw) * cp * full, ey = cam.ty + Math.sin(pitch) * full, ez = lookZ + Math.cos(cam.yaw) * cp * full, low = CAM.NEAR / full;
@@ -2200,6 +3036,7 @@ function hud() {
   $('hudLeft').textContent = '🪙 ' + W.coinsGot + ' / ' + W.coins.length;
   $('hudLevel').textContent = W.L.emoji + ' ' + W.L.name;
   $('hudBits').hidden = !(W.bits && W.bits.length); if (W.bits) $('hudBits').textContent = W.bits.map(b => b.got ? '🌟' : '▫️').join('');   // Golden Bits
+  toyHud();   // bolts, the toy in his hand (r04)
   $('bossbar').hidden = !(W.boss && mode === 'play' && W.boss.hp > 0);
   if (W.boss) $('bossFill').style.width = (W.boss.hp / W.boss.maxHp * 100) + '%';
 }
@@ -2235,14 +3072,15 @@ onEvent = (type, d) => {
     case 'bell': sfx.bell(); burst(d.x, d.y + 1.4, d.z, 0xffd740, 16, 4); showMsg('DING DONG! 🔔', 1); break;
     case 'cheer': sfx.cheer(); showTip('🤖 ' + BOTS[d.who][0] + ': "' + d.say + '"', 4.5); burst(d.x, d.y + 1.2, d.z, BOTS[d.who][1], 14, 4); break;
     case 'tip': showTip(tipWords(d), 6.5); break;
-    default: bossEvent(type, d);   // King Gloop's fight: r03-boss-draw
+    case 'cannonIn': case 'cannon': case 'cannonLand': case 'magnet': case 'clunk': case 'pinch': case 'pinchRun': case 'peek': case 'peekRun': case 'liftoff': junkEvent(type, d); break;   // the Junkyard's machines: r05-junk-draw
+    default: if (!toyEvent(type, d)) bossEvent(type, d);   // the toys: r04-toys-draw   // King Gloop's fight: r03-boss-draw
   }
 };
 
 // ---------- title screen: level select + look picker ----------
 function buildLevelButtons() {
   const box = $('levels'); box.innerHTML = '';
-  const cols = ['#43a047', '#039be5', '#e64a19', '#8e24aa', '#5e35b1'];
+  const cols = ['#43a047', '#039be5', '#e64a19', '#8e24aa', '#5e35b1', '#ef6c00'];
   LEVELS.forEach((L, i) => {
     const b = document.createElement('button'), locked = i >= progress.unlocked;
     b.className = 'lvl' + (i === selLevel ? ' sel' : '') + (locked ? ' locked' : '');
@@ -2340,12 +3178,12 @@ function startLevel(i, fresh = false) {   // fresh: from its first island even i
 }
 function showDone() {
   mode = 'done'; doneT = 0.4; $('hud').hidden = true; $('bossbar').hidden = true; $('done').hidden = false; $('tip').style.opacity = 0; $('msg').style.opacity = 0; msgT = 0;
-  const last = W.li === LEVELS.length - 1;
-  $('doneTitle').textContent = last ? '🏆 YOU BEAT GIANT KING GLOOP! 🏆' : '🚀 LEVEL DONE! 🚀';
-  $('doneText').textContent = '🪙 You got ' + W.coinsGot + ' of ' + W.coins.length + ' coins!' + (W.bits && W.bits.length ? '  🌟 ' + bitsGot() + ' of ' + W.bits.length + ' Golden Bits!' : '') + (last ? '  You won a trophy!' : '  Next: ' + LEVELS[W.li + 1].emoji + ' ' + LEVELS[W.li + 1].name);
+  const last = W.li === LEVELS.length - 1, king = !!W.boss, next = LEVELS[W.li + 1];   // King Gloop's win screen (trophy, secret code) shows after the boss, wherever he is in the list
+  $('doneTitle').textContent = king ? '🏆 YOU BEAT GIANT KING GLOOP! 🏆' : '🚀 LEVEL DONE! 🚀';
+  $('doneText').textContent = '🪙 You got ' + W.coinsGot + ' of ' + W.coins.length + ' coins!' + (W.bits && W.bits.length ? '  🌟 ' + bitsGot() + ' of ' + W.bits.length + ' Golden Bits!' : '') + (king ? '  You won a trophy!' : '') + (last ? (king ? '' : '  You flew through the whole ' + W.L.name + '!') : '  Next: ' + next.emoji + ' ' + next.name);
   $('nextBtn').textContent = last ? '🏠 PLAY AGAIN' : 'NEXT ▶';
-  $('secretCode').hidden = !(last && W.boss);   // 🕵️ secret code for the Decoder Ring in the book
-  if (last && W.boss) codeSeen('blast');
+  $('secretCode').hidden = !king;   // 🕵️ secret code for the Decoder Ring in the book
+  if (king) codeSeen('blast');
 }
 function nextAfterDone() { if (W.li === LEVELS.length - 1) goTitle(); else startLevel(W.li + 1); }
 
@@ -2359,14 +3197,14 @@ function loop(now) {
     acc += dt;
     while (acc >= DT) {
       acc -= DT;
-      step({ mx: mv ? mv.x : 0, mz: mv ? mv.z : 0, jump: keys.has('jump'), jumpHit, bop: bopHit, dash: dashHit });
-      jumpHit = bopHit = dashHit = false; frameN++;
+      step({ mx: mv ? mv.x : 0, mz: mv ? mv.z : 0, jump: keys.has('jump'), jumpHit, bop: bopHit, dash: dashHit, toy: toyHit, toyHeld: keys.has('toy') });
+      jumpHit = bopHit = dashHit = toyHit = false; frameN++;
       if (W.player.hovering && frameN % 5 === 0) sfx.hover();
       if (mode !== 'play') break;
     }
     if (doneT > 0 && W.done) { doneT -= dt; if (doneT <= 0) showDone(); }
     if (W.L.hover && !hoverTipShown && Math.hypot(W.player.x - W.L.hover[0], W.player.z - W.L.hover[2]) < 5) { hoverTipShown = true; showTip('Big gap! HOLD ' + JUMPWORD + ' to hover with your jet boots!', 6); }
-  } else dashHit = false;
+  } else dashHit = toyHit = false;
   if (mode === 'title') {
     cam.yaw += dt * 0.25;                        // slowly spin around Robo
     W.t += dt; movePlats(W.t);
@@ -2382,7 +3220,7 @@ function loop(now) {
   renderer.render(scene, camera);
 }
 loadProgress(); loadLook();
-if (touchUI) document.querySelector('.help').innerHTML = 'Arrows = run &nbsp; JUMP = jump (HOLD it to hover!) &nbsp; DASH = rocket dash &nbsp; BOP = spin attack<br>drag the screen = spin the camera &nbsp; ◀ ▶ = pick your look &nbsp; ✨ = gold';
+if (touchUI) document.querySelector('.help').innerHTML = 'Arrows = run &nbsp; JUMP = jump (HOLD it to hover!) &nbsp; DASH = rocket dash &nbsp; BOP = spin attack &nbsp; TOY = use your toy<br>drag the screen = spin the camera &nbsp; ◀ ▶ = pick your look &nbsp; ✨ = gold';
 $('musicBtn').textContent = musicOn ? '🎵' : '🔇';
 goTitle();
 requestAnimationFrame(loop);
@@ -2454,8 +3292,16 @@ requestAnimationFrame(loop);
     // things (p04c): Golden Bits, toys, the crowd, the lighter drawing tier
     def('bits', () => bitsGot(), 0); def('bitsTotal', () => W.bits.length, 0); def('bitsSaved', () => (progress.bits && progress.bits[W.li] || []).filter(Boolean).length, 0);
     def('toys', () => W.toys.length, 0); def('toysOpen', () => W.toys.filter(t => t.open).length, 0);
+    // the toy wheel (p04d): the toy in his hand, the ones he has, how big it is (0..2), how often it did something, bolts (saved) and those still in the air
+    def('toy', () => toyInHand()); def('toysOwned', () => toysHad().join(' '), ''); def('toySize', () => toySize(toyInHand()), 0); def('toyUses', () => progress.toys[toyInHand()], 0);
+    def('bolts', () => progress.bolts || 0, 0); def('boltsFlying', () => W.bolts.length, 0); def('gloveOut', () => (W.kit.glove ? W.kit.glove.ext : null)); def('bubbles', () => W.kit.bubbles.length, 0);
+    def('bubbled', () => W.enemies.filter(e => e.held).length, 0); def('tickled', () => W.enemies.filter(e => e.silly).length, 0); def('slurping', () => W.kit.slurping, false);
+    def('gifts', () => W.gifts.filter(g => !g.got).length, 0); def('buttonsOn', () => W.buttons.filter(b => b.on).length, 0); def('buttonsTotal', () => W.buttons.length, 0);
     def('crowd', () => W.crowd.length, 0); def('cheering', () => W.crowd.filter(b => b.cheer > 0).length, 0);
     def('liteGfx', () => !!liteGfx, false); def('shadowMap', () => sun.shadow.mapSize.x, 0);
+    // the Junkyard's machines (p04e): which one is carrying him now, and the parts of it
+    def('machine', () => junkMachine()); def('belt', () => junkMachine() === 'belt', false); def('cannon', () => !!W.player.shot, false); def('cannonFlying', () => !!(W.player.shot && W.player.shot.t >= 0), false);
+    def('carried', () => junkMachine() === 'magnet' || junkMachine() === 'crane', false); def('rocketLift', () => (junkInit().ride ? junkInit().ride.lift : 0), 0); def('pinch', () => (junkInit().pinch ? junkInit().pinch.state : null)); def('cannons', () => junkInit().cannons.length, 0); def('belts', () => junkInit().belts.length, 0);
     def('levelTime', () => W.t, 0);                            // seconds on the level clock (moving and blinking islands run on it)
     def('camYaw', () => cam.yaw); def('camPitch', () => cam.pitch); def('camDist', () => cam.dist);
     def('camX', () => camera.position.x); def('camY', () => camera.position.y); def('camZ', () => camera.position.z);
@@ -2491,6 +3337,8 @@ requestAnimationFrame(loop);
       gym() { try { const sel = selLevel; LEVELS.push({ name: 'Feel Gym', emoji: '📏', theme: 'grass', start: [0, 0, 0], tip: '', plats: [B(0, 0, 0, 40, 40), B(8, 5.5, 26, 7, 7)], coins: [], enemies: [E(-16, 0, -14, 0.01, 0, 0.01)], springs: [S(-16, 0, 14)],
         rails: [{ pts: [[16, 1, 14], [16, 1, 2], [16, 3, -6], [16, 3, -14]] }], checks: [], goal: null });
         try { enter(LEVELS.length - 1); } finally { LEVELS.pop(); selLevel = sel; } document.getElementById('tip').style.opacity = 0; return true; } catch (e) { return String(e); } },
+      /** put toys in his hand without the presents: giveToys() all three, giveToys('bubble') one (it is saved, as a present would) */
+      giveToys(...ids) { try { for (const id of ids.length ? ids : TOY_IDS) { giveToy(id); for (const g of W.gifts) if (g.toy === id) g.got = true; } hud(); return true; } catch (e) { return String(e); } },
       /** hold the level clock at t seconds (moving islands stop where they are at t, blinking ones hold their phase); freezeTime(null) lets it run */
       freezeTime(t) { try { frozen = t === null || t === undefined ? null : Math.max(0, +t); if (frozen !== null) { W.t = frozen; movePlats(frozen); } return true; } catch (e) { return String(e); } },
       /** hide the HUD, messages and touch pad for a clean picture; hideHud(false) brings them back */
