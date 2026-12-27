@@ -3062,8 +3062,8 @@ onEvent = (type, d) => {
     case 'pound': sfx.pound(); cam.shake = 0.4; fxRing(pl.x, pl.y + 0.08, pl.z, 0xffffff, 2.4); burst(pl.x, pl.y + 0.1, pl.z, 0xffffff, 14, 5); break;
     case 'ouch': sfx.ouch(); break;
     case 'boing': sfx.boing(); break;
-    case 'respawn': sfx.boing(); flash(); showMsg('Boing! Try again!', 1.4); snapCamera(cam.yaw); break;
-    case 'check': saveMid(); sfx.check(); burst(d.x, d.y + 2, d.z, 0x00e676, 20, 5); showMsg('Checkpoint! 🚩', 1.4); break;
+    case 'respawn': sfx.boing(); flash(); showMsg('Boing! Try again!', 1.4); snapCamera(typeof cam.flagYaw === 'number' ? cam.flagYaw : cam.yaw); break;   // back to the view he had at the flag (D14)
+    case 'check': cam.flagYaw = cam.yaw; saveMid(); sfx.check(); burst(d.x, d.y + 2, d.z, 0x00e676, 20, 5); showMsg('Checkpoint! 🚩', 1.4); break;
     case 'goal': sfx.goal(); sfx.rocket(); burst(pl.x, pl.y + 1, pl.z, 0xffeb3b, 40, 7); doneT = 1.6; break;
     case 'bit': sfx.bit(); burst(d.x, d.y, d.z, 0xffd740, 40, 7); showMsg('GOLDEN BIT! ' + bitsGot() + ' of ' + W.bits.length + ' 🌟', 2.2); hud(); break;
     case 'toy': if (d.k === 'crate') { sfx.crate(); burst(d.x, d.y + 0.5, d.z, 0xc98a4a, 18, 5); } break;
@@ -3169,7 +3169,7 @@ function startLevel(i, fresh = false) {   // fresh: from its first island even i
   if (i >= progress.unlocked) return;
   selLevel = i; mode = 'play'; keys.clear(); jumpHit = bopHit = false; hoverTipShown = false;
   if (fresh && progress.mid && progress.mid[i]) { delete progress.mid[i]; saveProgress(); }
-  newWorld(i); const back = resumeMid(); buildLevel(); snapCamera(0);
+  newWorld(i); const back = resumeMid(); buildLevel(); snapCamera(0); cam.flagYaw = 0;
   $('pause').hidden = true; $('title').hidden = true; $('done').hidden = true; $('hud').hidden = false;
   hud(); showMsg(W.L.emoji + ' ' + W.L.name, 2);
   showTip(W.L.tip.replace('SPACE', JUMPWORD) + (i === 0 ? '  Hold ' + JUMPWORD + ' to hover!' : ''), 7);
@@ -3220,7 +3220,8 @@ function loop(now) {
   renderer.render(scene, camera);
 }
 loadProgress(); loadLook();
-if (touchUI) document.querySelector('.help').innerHTML = 'Arrows = run &nbsp; JUMP = jump (HOLD it to hover!) &nbsp; DASH = rocket dash &nbsp; BOP = spin attack &nbsp; TOY = use your toy<br>drag the screen = spin the camera &nbsp; ◀ ▶ = pick your look &nbsp; ✨ = gold';
+if (touchUI) { const h = document.querySelector('.help'); h.style.maxWidth = '54vw'; h.style.marginLeft = h.style.marginRight = 'auto';   // clear of the stick and the buttons (review 4)
+  h.innerHTML = 'Left thumb = run &nbsp; JUMP = jump (HOLD it to hover!)<br>DASH = rocket dash &nbsp; BOP = spin &nbsp; drag the screen = look around'; }
 $('musicBtn').textContent = musicOn ? '🎵' : '🔇';
 goTitle();
 requestAnimationFrame(loop);
