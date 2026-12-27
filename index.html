@@ -35,6 +35,9 @@
   #tip .kp-key { min-width: 42px; height: 42px; padding: 0 10px; border-radius: 9px; background: linear-gradient(#fff, #d5d9ee); color: #1a1050; border: 2px solid #7d86b4; border-bottom-width: 7px; font-size: 21px; }
   #tip .kp-wide { min-width: 118px; font-size: 15px; letter-spacing: 3px; }
   #tip .kp-touch { width: 58px; height: 58px; border-radius: 50%; border: 3px solid rgba(255,255,255,.9); font-size: 14px; margin-right: 22px; box-shadow: 0 3px 0 rgba(0,0,0,.4); }
+  #tip .kp-toy { width: 60px; height: 60px; border-radius: 17px; border: 3px solid #fff; background: radial-gradient(circle at 50% 35%, #8f6bff, #3a1a90); box-shadow: 0 3px 0 rgba(0,0,0,.35); }
+  #tip .kp-toy svg { width: 48px; height: 48px; } #tip .kp-swap i { position: absolute; right: -9px; top: -9px; padding: 1px 6px; border-radius: 11px; background: #ffeb3b; color: #3a1a70; font: bold 18px sans-serif; }
+  #toyBtn.pick { animation: toyPop .7s infinite; outline: 5px solid #ffeb3b; }   /* the wrong toy for this step is in his hand: tap here */
   #tip .kp-pad { width: 42px; height: 42px; border-radius: 50%; border: 3px solid #fff; font-size: 21px; }
   #tip .kp-stick { width: 52px; height: 52px; border-radius: 50%; border: 3px solid rgba(255,255,255,.8); background: rgba(255,255,255,.18); }
   #tip .kp-stick b { width: 24px; height: 24px; border-radius: 50%; background: #fff; transform: translate(6px, -7px); }
@@ -228,10 +231,10 @@ const GRASS = dustCoins(toyCoins({ name: 'Grass Islands', emoji: '🌱', theme: 
   tip: '{RUN} run!  {JUMP} jump!  HOLD {JUMP} = fly!',
   dust: [[-4.9, 0, 2.4, 1.3, 4], [-2.3, 1.5, -47.7, 1.1, 4], [5.6, 12, -136.2, 1.2, 5]],   // dust clouds: [x, y, z, r, coins]. Dusty sweeps one away when he comes near, and its coins burst out (p04h-dusty)
   plats: [
-    P(0, 0, 0, 7), P(0, 0, -12.5, 4.5), P(4, 0.6, -21, 3.5), P(4, 1.2, -29.5, 3.5), P(-1, 1.5, -37, 4),                      //  0-4  the meadow, easy hops, the first Gloopy, flag 1
-    P(-1, 1.5, -47, 3), P(5, 2.2, -54, 3), P(5, 2.2, -64, 3.5),                                                              //  5-7  real gaps, flag 2
+    P(0, 0, 0, 7), P(0, 0, -12.5, 4.5), P(1.6, 0.6, -21, 3.6), P(-1.2, 1.2, -29.5, 3.6), P(1, 1.5, -37.5, 4.2),                      //  0-4  the meadow, easy hops, the first Gloopy, flag 1
+    P(-1.2, 1.5, -46.8, 3.4), P(1.8, 2.2, -54.6, 3.4), P(2.6, 2.2, -64, 4.2),                                                              //  5-7  real gaps, flag 2
     P(5, 2.2, -72.5, 2.8, { move: [0, 0, -7, 5] }), P(5, 2.2, -88.5, 4),                                                     //  8-9  the moving island alone, flag 3
-    P(5, 2.2, -98, 3.5), P(5, 7, -106, 3.5), P(0, 7, -114, 3), P(-6, 12, -120, 3.5),                                         // 10-13 springs, flag 4
+    P(5, 2.2, -98, 3.6), B(5, 7, -105.6, 7, 8, { wall: 5.4 }), P(0, 7, -114, 3), P(-6, 12, -120, 3.5),                                         // 10-13 springs, flag 4
     P(-6, 12, -129, 2.8, { move: [10, 0, 0, 5] }), P(4, 12, -137.5, 3.5), P(4, 16.5, -146, 2.8, { move: [-7, 0, 0, 5] }), P(-3, 16.5, -154.5, 3.5),   // 14-17 the two together, flag 5
     P(-3, 16.5, -162.5, 2.4, { sink: 1 }), P(1, 16.5, -168.5, 2.4, { sink: 1 }), P(-3, 16.5, -174.5, 2.4, { sink: 1 }), P(0, 16.5, -182, 4),      // 18-21 sinking lily pads, a pair of Gloopies, flag 6
     P(0, 16.5, -189, 2.6, { orbit: [0, -196, 14] }), P(0, 16.5, -209.5, 4),                                                  // 22-23 the windmill wheel, flag 7
@@ -240,14 +243,14 @@ const GRASS = dustCoins(toyCoins({ name: 'Grass Islands', emoji: '🌱', theme: 
     P(0, 42, -261, 6, { cloud: 1 }),                                                                                         // 30    the cloud at the top: the rocket and the crowd
     P(6.06, 16.5, -199.5, 2.6, { orbit: [0, -196, 14], opt: 1 }), P(-6.06, 16.5, -199.5, 2.6, { orbit: [0, -196, 14], opt: 1 }), P(0, 16.5, -196, 2.2, { opt: 1 }),   // the wheel's other two islands and its hub
     P(-9.6, 3.4, -5, 2.5, { opt: 1 }),      // up high beside the meadow: a double jump
-    P(11, 2.2, -58, 2.2, { opt: 1 }),       // a little island off the path, in plain sight
+    P(8.8, 2.2, -58, 2.2, { opt: 1 }),       // a little island off the path, in plain sight
     P(-6, 7.2, -125.5, 2.2, { opt: 1 }),    // hidden underneath the high path
     P(17, 2.2, -88.5, 2.5, { opt: 1 }),     // a coin stash across a wide gap: a long jump (or a brave hover)
     ...[[0.3, 2.3, -70], [-0.8, 2.7, -75], [-0.8, 2.7, -80.2], [0.6, 2.4, -85]].map(q => P(q[0], q[1], q[2], 1.8, { opt: 1, hid: 0 })),   // folded up until the BONK button by flag 2 is bonked: a bridge past the moving island
     ...[[-10.4, 12.4, -127], [-11.2, 13.4, -132.2], [-10.4, 14.5, -137.4], [-9, 15.5, -142.4], [-7, 16.2, -147.4]].map(q => P(q[0], q[1], q[2], 1.7, { opt: 1, hid: 1 })),   // the button by flag 4: stairs past both moving islands
   ],
-  coins: [...line([0, 1, -3], [0, 1, -6], 3), ...ring([0, 0, -12.5], 2.5, 6), ...line([1.5, 1.8, -16.5], [3.5, 2.2, -18.5], 2), ...ring([4, 1.2, -29.5], 2.2, 5), ...line([2, 2.5, -33], [0.5, 2.7, -34.5], 2), ...ring([-1, 1.5, -37], 1.6, 6),
-    ...line([-1, 3, -42], [-1, 3, -44], 3), ...line([1, 3.4, -49.5], [3, 3.8, -51.5], 3), ...ring([5, 2.2, -54], 1.8, 4), ...line([5, 3.6, -58], [5, 3.6, -60], 3), ...ring([5, 2.2, -64], 1.1, 5),
+  coins: [...line([0, 1, -3], [0, 1, -6], 3), ...ring([0, 0, -12.5], 2.5, 6), ...line([0.5, 1.8, -16.5], [1, 2.2, -18.5], 2), ...ring([-1.2, 1.2, -29.5], 2.2, 5), ...line([-0.6, 2.5, -32.8], [0.2, 2.7, -34.2], 2), ...ring([1, 1.5, -37.5], 1.6, 6),
+    ...line([0.2, 3, -41.5], [-0.4, 3, -43.5], 3), ...line([-0.2, 3.4, -49.8], [0.8, 3.8, -51.4], 3), ...ring([1.8, 2.2, -54.6], 1.8, 4), ...line([1.6, 3.6, -57.8], [1.8, 3.6, -60], 3), ...ring([2.6, 2.2, -64], 1.1, 5),
     ...line([5, 3.2, -72.5], [5, 3.2, -79.5], 4), ...ring([5, 2.2, -88.5], 1.6, 6), ...line([5, 3.2, -93], [5, 3.2, -95.5], 2), ...line([5, 5, -100.5], [5, 9, -102.5], 4), ...ring([5, 7, -106], 2.2, 5),
     ...line([3, 8.4, -109.5], [1.5, 8.4, -111.5], 2), ...line([-1.5, 10, -116], [-4, 14, -118], 4), ...ring([-6, 12, -120], 1, 5),
     ...line([-4, 13, -129], [2, 13, -129], 4), ...ring([4, 12, -137.5], 2.2, 5), ...line([4, 15, -140.5], [2, 19, -143.5], 4), ...line([2, 17.5, -146], [-2, 17.5, -146], 3), ...ring([-3, 16.5, -154.5], 1.1, 5),
@@ -257,18 +260,19 @@ const GRASS = dustCoins(toyCoins({ name: 'Grass Islands', emoji: '🌱', theme: 
     ...ring([0, 19.5, -251], 2.6, 8), ...line([-3.4, 21.5, -250], [-3.4, 25.5, -250.6], 3), ...line([-3, 26.5, -252.8], [1.5, 31, -253], 3), ...line([3, 31, -253.6], [-1.5, 35.5, -254], 3),
     ...line([-3, 35.5, -254.6], [1.5, 40, -255], 3), ...line([2.4, 40, -257.2], [1.5, 44, -258.8], 3), ...ring([0, 42, -261], 3.6, 8),
     [-7.5, 18.5, -158.5], [-9.6, 19.8, -164], [-9.2, 20.8, -169.5], [-7, 19.7, -175], [-3.5, 18.3, -180],       // along the rail
-    ...ring([-9.6, 3.4, -5], 1.4, 4), ...ring([11, 2.2, -58], 1.3, 3), ...ring([17, 2.2, -88.5], 1.5, 6), ...line([-6.8, 8.2, -126.5], [-5.2, 8.2, -126.5], 3), ...line([0.3, 3.5, -70], [-0.8, 3.9, -80.2], 7), ...line([-11.2, 14.6, -132.2], [-9, 16.7, -142.4], 5)],
-  enemies: [E(4, 1.2, -29.5, 2, 0), E(5, 2.2, -88.5, 2.4, 0), E(5, 7, -106, 0, 2), E(-1.6, 16.5, -182, 0, 2.2, 1.3), E(1.6, 16.5, -182, 0, 2.2, 1.7), E(0, 16.5, -218.5, 2.6, 0, 1.2), E(0, 0, -13.4, 2.4, 0, 1.1)],   // the last one is on the second island: the first to meet the BONK Glove
-  springs: [S(5, 2.2, -99.3), S(-0.6, 7, -115), S(-6, 7.2, -124.6), S(4, 12, -139.4), S(-3.4, 19.5, -250), S(-4.2, 24, -253), S(4.1, 28.5, -253.6), S(-4.1, 33, -254.6), S(2.6, 37.5, -257)],
-  checks: [C(-4.1, 1.5, -38.4), C(7.6, 2.2, -65.2), C(2.2, 2.2, -90.5), C(-8.4, 12, -121.4), C(-5.6, 16.5, -155.9), C(-2.8, 16.5, -183.2), C(2.8, 16.5, -210.6), C(4, 19.5, -249), C(3.4, 28.5, -251.4)],
+    ...ring([-9.6, 3.4, -5], 1.4, 4), ...ring([8.8, 2.2, -58], 1.3, 3), ...ring([17, 2.2, -88.5], 1.5, 6), ...line([-6.8, 8.2, -126.5], [-5.2, 8.2, -126.5], 3), ...line([0.3, 3.5, -70], [-0.8, 3.9, -80.2], 7), ...line([-11.2, 14.6, -132.2], [-9, 16.7, -142.4], 5)],
+  enemies: [E(-1.2, 1.2, -29.5, 2, 0), E(5, 2.2, -88.5, 2.4, 0), E(5, 7, -106, 0, 2), E(-1.6, 16.5, -182, 0, 2.2, 1.3), E(1.6, 16.5, -182, 0, 2.2, 1.7), E(0, 16.5, -218.5, 2.6, 0, 1.2), E(0, 0, -13.4, 2.4, 0, 1.1)],   // the last one is on the second island: the first to meet the BONK Glove
+  springs: [S(5, 2.2, -100.5), S(-0.6, 7, -115), S(-6, 7.2, -124.6), S(4, 12, -139.4), S(-3.4, 19.5, -250), S(-4.2, 24, -253), S(4.1, 28.5, -253.6), S(-4.1, 33, -254.6), S(2.6, 37.5, -257)],
+  checks: [C(-1.6, 1.5, -39), C(5.2, 2.2, -65.6), C(5, 2.2, -90.6), C(-8.4, 12, -121.4), C(-5.6, 16.5, -155.9), C(-2.8, 16.5, -183.2), C(2.8, 16.5, -210.6), C(4, 19.5, -249), C(3.4, 28.5, -251.4)],
   goal: [0, 42, -263.5],
-  bits: [[11, 3.5, -58], [-9.6, 4.9, -5], [-6, 8.5, -127]],
+  bits: [[8.8, 3.5, -58], [-9.6, 4.9, -5], [-6, 8.5, -127]],
   toys: [toy('crate', 3.2, 0, 3.6, 3), toy('crate', -4.4, 0, -1.2, 3), toy('bush', 4.6, 0, -2.8, 1), toy('bush', -3, 0, 4.4, 1), toy('shroom', 5, 0, 1.6, 1), toy('bush', 2.6, 0, -13.6, 1),
-    toy('shroom', 1.4, 1.5, -39, 1), toy('crate', 7.4, 2.2, -62.6, 3), toy('bell', 7, 2.2, -86.6, 3), toy('shroom', 3.2, 2.2, -86), toy('bush', 7.2, 7, -107.4, 1), toy('crate', -4, 12, -121.6, 3),
+    toy('shroom', 1.4, 1.5, -39, 1), toy('crate', 5.2, 2.2, -62, 3), toy('bell', 7, 2.2, -86.6, 3), toy('shroom', 3.2, 2.2, -86), toy('bush', 7.2, 7, -107.4, 1), toy('crate', -4, 12, -121.6, 3),
     toy('crate', -0.6, 16.5, -155.9, 3), toy('bush', 2.6, 16.5, -183.6, 1), toy('crate', -2.6, 16.5, -211, 3), toy('bush', -3.6, 19.5, -247.6, 1), toy('shroom', 3.4, 19.5, -253.6, 1), toy('bell', -3.6, 42, -259, 3), toy('crate', -1.7, 0, -4.6), toy('crate', 1.8, 0, -5)],
+  puffs: [[0, -7.6, 0, 4.6], [0.8, -17, 0.3, 4.8], [0.2, -25.2, 0.8, 4.8], [-0.2, -33.2, 1.2, 4.8], [0, -42.4, 1.5, 5.2], [0.4, -50.8, 1.7, 5], [1.6, -59.2, 2.2, 5.4], [3, -70.4, 2.2, 5], [4.6, -77.4, 2.2, 5], [3.8, -84, 2.2, 5], [3.6, -93.4, 2.2, 5]],   // Giggle Clouds under every gap of the first minute, up to the first spring (p04c)
   gifts: [{ toy: 'bonk', at: [0, 0, -1.2] }], buttons: [{ at: [-1.6, 3.2, -66.6], face: [3.4, -64.6] }, { at: [0, 13.4, -122.8], face: [-6, -120] }],
   toyTips: [{ at: [0, 0, -10], r: 2.6, toy: 'bonk', text: 'A Gloopy! {TOY} BONK!' }, { at: [3.4, 2.2, -64.6], r: 2.2, toy: 'bonk', text: 'A BONK BUTTON! {TOY}' }, { at: [-4.4, 12, -120.4], r: 1.8, toy: 'bonk', text: 'Another BONK BUTTON! {TOY}!' }],
-  tips: [{ at: [4, 0.6, -21], r: 3.5, text: 'A Gloopy! {JUMP} on his head, or {BOP}!' }, { at: [5, 2.2, -64], r: 3, text: 'The yellow island moves. Hop on when it comes!' },
+  tips: [{ at: [1.6, 0.6, -21], r: 3.5, text: 'A Gloopy! {JUMP} on his head, or {BOP}!' }, { at: [3.4, 2.2, -67], r: 2.4, text: 'The yellow island moves. Hop on when it comes!' },
     { at: [5, 2.2, -98], r: 3, text: 'Red springs go BOING! HOLD {JUMP} = float.' }, { at: [-3, 16.5, -154.5], r: 3, text: 'Lily pads sink! Keep hopping.' },
     { at: [0, 16.5, -182], r: 3.5, text: 'The windmill islands go round and round. Hop on one!' }, { at: [0, 16.5, -209.5], r: 3.5, text: 'All aboard the big island! Jump through the coin hoops!' },
     { at: [0, 19.5, -249], r: 4, text: 'The GIANT beanstalk! Spring up, up, up to the rocket!' },
@@ -290,8 +294,8 @@ const LEVELS = [
     dust: [[-4.3, 0, -2, 1.1, 4], [-1.4, 5.5, -52.6, 1.2, 4], [2, 12, -118.8, 1.1, 4]],
     tip: 'Ice is slippy! Go slow on the blue islands.',
     plats: [P(0, 0, 0, 5), B(0, 0, -10, 4, 6, { ice: 1 }), P(0, 1.5, -17, 2.8, { ice: 1 }), P(-5, 3, -22, 2.5), P(-5, 3, -28, 2.5, { move: [0, 3, 0, 4] }),   //  0-4  ice, the lift
-            P(-5, 6, -35, 3, { ice: 1 }), P(-5, 5.5, -47.5, 3), P(1, 5.5, -55, 4), B(8, 6, -60, 4, 4, { ice: 1 }), P(14, 7, -66, 4),                       //  5-9  flag 1, the hover gap, flags 2 and 3
-            P(14, 12.3, -73, 2.8, { fix: 1, need: 'bubble' }),                                                                                             // 10    THE BUBBLE STEP: the shelf
+            P(-5, 6, -35, 3, { ice: 1 }), P(-5, 5.5, -47.5, 3), P(1, 5.5, -55, 4), B(8, 6, -60, 4, 4, { ice: 1 }), P(14, 7, -66, 4.6),                       //  5-9  flag 1, the hover gap, flags 2 and 3
+            B(14, 12.3, -73, 8, 7, { fix: 1, need: 'bubble', wall: 6 }),                                                                                             // 10    THE BUBBLE STEP: the shelf
             B(14, 7, -75, 4, 7, { ice: 1 }), P(14, 7.5, -84, 2.8, { ice: 1 }), P(8, 8, -89, 3),                                                            // 10-12 the ice lane with a Gloopy on it, flag 4
             P(8, 8, -96, 2.5, { move: [0, 4, 0, 4] }), P(8, 12, -103, 3, { ice: 1 }),                                                                      // 13-14 the lift again, higher, onto ice
             P(8, 12, -110, 2.5, { ice: 1, move: [-8, 0, 0, 5] }), P(0, 12, -117, 3.5),                                                                     // 15-16 both at once: ice that slides sideways; flag 5
@@ -310,12 +314,12 @@ const LEVELS = [
             ...ring([14, 8, -92], 1.2, 3), ...ring([-13.5, 12, -117], 1.4, 5), ...line([7.2, 8.5, -104.6], [8.8, 8.5, -104.6], 2),
             [-10.8, 9.4, -35.2], [-11, 10.8, -35.3], [-11.2, 12.4, -35.4], ...ring([-14.2, 11.6, -35.5], 1.6, 8)],     // up there by flag 1: a bubble, a bounce and a double jump
     enemies: [E(1, 5.5, -55, 0, 2.6), E(8, 8, -89, 1.6, 0, 1.2), E(14, 7, -75, 0, 2.4, 1.2), E(-2.4, 9, -147, 0, 2.6, 1.3), E(2.4, 9, -149, 0, 2.6, 1.7)],
-    springs: [], checks: [C(-5, 6, -34), C(3.4, 5.5, -57), C(11.6, 7, -68), C(6.2, 8, -90.8), C(-2.2, 12, -119)], goal: [0, 9, -151], hover: [-5, 6, -38],
+    springs: [], checks: [C(-5, 6, -34), C(3.4, 5.5, -57), C(14, 7, -63.4), C(6.2, 8, -90.8), C(-2.2, 12, -119)], goal: [0, 9, -151], hover: [-5, 6, -38],
     bits: [[14, 9.3, -92], [-13.5, 13.3, -117], [8, 8.8, -104]],
     toys: [toy('crate', 3, 0, 1.6, 3), toy('crate', -3.2, 0, -1, 3), toy('shroom', -1.8, 5.5, -57.2, 1), toy('crate', 3.4, 5.5, -53, 3), toy('crate', 16.4, 7, -64.4, 3),
       toy('bell', 9.8, 8, -90.4, 3), toy('crate', 2.4, 12, -115.4, 3), toy('crate', -4, 9, -150, 3), toy('bell', 4, 9, -150.4, 3), toy('crate', -14.4, 11.6, -35.7)],
     gifts: [{ toy: 'bubble', at: [0, 0, -1.4] }, { toy: 'bonk', at: [2.2, 0, -1.8] }, { toy: 'bubble', at: [14, 7, -66.5] }], buttons: [{ at: [-5, 13.3, -121], face: [0, -117] }],     // a toy he should have by now is always waiting at the start of a level
-    toyTips: [{ at: [14, 7, -66], r: 3.2, toy: 'bubble', text: '{DUSTY} Too high! {TOY} a bubble, BOUNCE, {JUMP}!' }, { at: [-6.4, 6, -35.4], r: 1.8, toy: 'bubble', text: 'Coins way up! {TOY} a bubble, BOUNCE, {JUMP}!' }, { at: [1, 5.5, -51.6], r: 1.4, toy: 'bubble', text: '{TOY} a bubble at the Gloopy! Up he floats!' },
+    toyTips: [{ at: [14, 7, -66], r: 3.2, toy: 'bubble', text: '{DUSTY} Too high! {TOY} a bubble, BOUNCE, {JUMP}!', pick: '{DUSTY} Too high! {SWAP} pick {BUBBLE}' }, { at: [-6.4, 6, -35.4], r: 1.8, toy: 'bubble', text: 'Coins way up! {TOY} a bubble, BOUNCE, {JUMP}!' }, { at: [1, 5.5, -51.6], r: 1.4, toy: 'bubble', text: '{TOY} a bubble at the Gloopy! Up he floats!' },
       { at: [8, 8, -90.2], r: 1.5, toy: 'bubble', text: 'No time for the lift? {TOY} a bubble and BOUNCE!' }],
     tips: [{ at: [1, 5.5, -55], r: 3, text: '{DASH} = rocket DASH! It pops crates.', moves: 1 }, { at: [8, 8, -89], r: 2.6, text: 'The lift again! Wait for it, then ride it up.' },
       { at: [8, 12, -103], r: 2.6, text: 'This ice island slides away! Hop on when it comes.' }, { at: [-2.4, 12, -117], r: 1.6, text: 'A Golden Bit, far away! {DASH} {JUMP} = LONG JUMP!', moves: 1 },
@@ -331,7 +335,7 @@ const LEVELS = [
     burps: [[9.5, 0, 3], [0, -14.5, 0], [3.2, -25.8, 1], [8, -50, 2], [0, -67, 7], [-4, -93, 7], [0.5, -108.5, 7], [5, -140, 11.5]],   // Burp Bubbles under the gaps: [x, z, the height of the path there]
     tip: 'Hot lava! Ride the moving rocks.',
     plats: [P(0, 0, 0, 5), P(0, 0, -10, 2.5, { move: [0, 0, -6, 4] }), P(0, 0, -23, 3), P(6, 1, -28, 2.5), P(12, 2, -33, 2.5),                                //  0-4
-            P(12, 2, -42, 4), P(12, 2, -50, 2.2, { move: [-8, 0, 0, 5] }), P(4, 2, -57, 3), P(4, 7, -64, 3), P(-4, 7, -70, 3.5), P(-4, 7, -80, 4.5),           //  5-10 flags 1, 2 and 3
+            P(12, 2, -42, 4), P(12, 2, -50, 2.2, { move: [-8, 0, 0, 5] }), P(4, 2, -57, 3.6), B(4, 7, -65.5, 7.4, 10, { wall: 5.6 }), P(-4, 7, -70, 3.5), P(-4, 7, -80, 4.5),           //  5-10 flags 1, 2 and 3
             P(-4, 7, -89, 2.4, { move: [0, 0, -7, 4] }), P(-4, 7, -102, 2.6), P(-4, 7, -108.5, 2.4, { move: [9, 0, 0, 5] }), P(5, 7, -115.5, 3.5),             // 11-14 a rock forward, a rock sideways, flag 4
             P(5, 11.5, -123, 3), P(5, 11.5, -130.5, 3.2, { move: [0, 0, -18, 9] }), P(5, 11.5, -158, 6),                                                       // 15-17 the spring, the convoy, the rocket
             P(-1.6, 11.5, -131.5, 2.2, { move: [0, 0, -18, 9], opt: 1 }),   // the convoy's little rock
@@ -350,12 +354,12 @@ const LEVELS = [
             ...hoop([-9.5, 1.5, -23], 1.6, 8), ...hoop([20.5, 0.5, -33], 1.5, 8), ...line([-14.5, 8, -78], [-12.5, 8, -82], 6), ...ring([12.4, 9.8, -93], 1.6, 8)],     // hung out over the lava, where only the Super Slurper reaches
     enemies: [E(12, 2, -42, 2.6, 0, 1.6), E(-4, 7, -70, 0, 2.2, 1.6), E(-4, 7, -80, 2.5, 0, 1.4), E(-4, 7, -102, 1.6, 0, 1.2), E(5, 11.5, -131.6, 1.9, 0, 1.1),
               E(2.6, 11.5, -157, 0, 2.6, 1.3), E(7.4, 11.5, -159, 0, 2.6, 1.7)],
-    springs: [Object.assign(S(4, 2, -58.5), { goo: 1 }), S(5, 7, -117.4), S(0, -1.5, 10.4)], checks: [C(12, 2, -40), C(6.2, 2, -55.6), C(-4, 7, -69), C(-7.2, 7, -81), C(2.6, 7, -116.6), C(7, 11.5, -122)], goal: [5, 11.5, -161],
+    springs: [Object.assign(S(4, 2, -59.2), { goo: 1 }), S(5, 7, -117.4), S(0, -1.5, 10.4)], checks: [C(12, 2, -40), C(4, 2, -54.7), C(-4, 7, -69), C(-7.2, 7, -81), C(2.6, 7, -116.6), C(7, 11.5, -122)], goal: [5, 11.5, -161],
     bits: [[19, 3.3, -42], [11.5, 11.3, -112], [0, -0.2, 12]],
     toys: [toy('crate', 3, 0, 1.4, 3), toy('crate', -3.2, 0, 0.6, 3), toy('bell', 14.6, 2, -43.6, 3), toy('crate', -6.4, 7, -71, 3), toy('shroom', 7.4, 7, -114, 1),
       toy('crate', 3, 11.5, -122, 3), toy('crate', 1, 11.5, -160, 3), toy('bell', 9.2, 11.5, -160.4, 3)],
     gifts: [{ toy: 'slurp', at: [0, 0, -1.4] }, { toy: 'bonk', at: [2.4, 0, -1.4] }, { toy: 'bubble', at: [-2.4, 0, -1.6] }, { toy: 'slurp', at: [2.4, 2, -56.2] }], buttons: [{ at: [2.2, 8.2, -82.4], face: [-4, -80] }],
-    toyTips: [{ at: [4, 2, -57], r: 2.8, toy: 'slurp', text: '{DUSTY} Goo on the spring! HOLD {TOY}' }, { at: [0, 0, -23], r: 2.8, toy: 'slurp', text: 'Coins over the lava! HOLD {TOY} = SLUUURP!' }, { at: [12, 2, -39.6], r: 1.6, toy: 'slurp', text: 'HOLD {TOY} at a Gloopy: tickle, tickle!' }],
+    toyTips: [{ at: [4, 2, -57], r: 2.8, toy: 'slurp', text: '{DUSTY} Goo on the spring! HOLD {TOY}', goo: 1, pick: '{DUSTY} Goo on the spring! {SWAP} pick {SLURP}' }, { at: [0, 0, -23], r: 2.8, toy: 'slurp', text: 'Coins over the lava! HOLD {TOY} = SLUUURP!' }, { at: [12, 2, -39.6], r: 1.6, toy: 'slurp', text: 'HOLD {TOY} at a Gloopy: tickle, tickle!' }],
     tips: [{ at: [4.6, 0, 0], r: 2, text: 'A BURP BUBBLE! Hop in: it burps you sky high!' }, { at: [-4, 7, -80], r: 3.5, text: 'More rocks to ride! Wait for each one to come.' },
       { at: [7, 7, -114.6], r: 2.2, text: 'Way up there! {JUMP} {BOP} POUND, then {JUMP} = BIG BOUNCE!', moves: 1 },
       { at: [5, 11.5, -123], r: 2.6, text: 'All aboard the rock convoy! Bop the Gloopy who got on first.' }],
@@ -513,12 +517,104 @@ LEVELS.push(PINCH_LEVEL);
   if (progress.best && progress.best[5] != null && progress.unlocked === 6) progress.unlocked = 7;
 } catch (_) {} }; }
 
+// ---------- Level 8: BUBBLE MOON (a world from Ben's Robo Jump 1; LORE: "Bubble Moon", boss by name "Bubble Gloop"). Its idea: BUBBLES ARE THE GROUND. ----------
+// It goes LAST in LEVELS (saves index levels by number) but its star gate opens as soon as Grass Islands is finished (D18): see bubOpen / levelOpen below.
+// It is NOT `boss: true` (that is King Gloop) and has no `crab`. Logic in p04i-bubble, drawing in r10-bubble-draw.
+// New island opts:   pop: 1                      a POP PAD: a bubble he can stand on; it wobbles and POPS a moment after he lands (a little hop), then grows back
+//                    tub: 1                      Bubble Gloop's arena (the BUBBLE BATH)
+// New level fields:  rides:   [{ x, y, z, to: [x, y, z], T, arc }]   a RIDE BUBBLE waiting at x,y,z (his feet): walk into it and it floats him to `to` in T seconds; JUMP pops out
+//                    geysers: [[x, y, z, h]]     a BUBBLE FOUNTAIN: whoever stands in its column is blown up to y + h (he steers himself)
+//                    bgloop:  [x, y, z]          the middle of Bubble Gloop's bath: he floats there in a GIANT bubble until he has been bopped three times
+// New save fields:   bubbleFriend (Bubble Gloop is a friend; NEW GAME keeps it, as `won`), bubbleDoor (his star gate has been seen open in Moon Base)
+const BUBBLE_MOON = (() => {
+  const plats = [], coins = [], checks = [], enemies = [], toys = [], rides = [], geysers = [], tips = [], opts = [];
+  const add = (p, flag) => { plats.push(p); if (flag) { const r = p.r || 2; checks.push(C(p.x + r * 0.55, p.y, p.z + r * 0.3)); coins.push(...ring([p.x, p.y, p.z], r * 0.6, 5)); toys.push(toy(flag === 2 ? 'bell' : 'crate', p.x - r * 0.6, p.y, p.z + r * 0.35, 3)); } return p; };
+  const pad = (x, y, z, o) => { coins.push([x, y + 1.1, z]); return P(x, y, z, 2.1, Object.assign({ pop: 1 }, o)); };
+  const ride = (x, y, z, to, T, arc = 2) => { const r = { x, y, z, to, T, arc }; rides.push(r); for (let i = 1; i <= 7; i++) { const f = i / 8, k = f * f * (3 - 2 * f); coins.push([x + (to[0] - x) * k, y + (to[1] - y) * k + Math.sin(Math.PI * k) * arc + 0.9, z + (to[2] - z) * k]); } return r; };
+  const gey = (x, y, z, h) => { geysers.push([x, y, z, h]); for (let i = 1; i <= 4; i++) coins.push([x, y + h * i / 4.4 + 0.6, z]); };
+  // A. the start: three easy hops over the suds                                                                             islands 0-3, flag 1
+  add(P(0, 0, 0, 6)); add(P(0, 0.4, -10.5, 2.6)); add(P(3, 0.8, -17.5, 2.6)); add(P(0, 1, -26, 4), 1);
+  coins.push(...ring([0, 0, 0], 4, 8), [0, 1.6, -10.5], [3, 2, -17.5]);
+  // B. TEACH the ride bubble: one long float, nothing to do but look                                                        4, flag 2
+  ride(0, 1, -29, [0, 2.5, -70], 5.2, 3); add(P(0, 2, -72, 4.5), 2);
+  // C. TEACH the pop pads: three in a row, low over nothing much                                                            5-8, flag 3
+  add(pad(0, 2, -79.5)); add(pad(0, 2.3, -85.5)); add(pad(-3, 2.6, -91)); add(P(-3, 3, -99, 4), 1);
+  // D. TEACH the bubble fountain: up to a shelf no jump reaches                                                             9, flag 4
+  gey(-3, 3, -101.5, 7.5); add(P(-3, 9, -107.5, 4), 1);
+  // E. the SOAP SLIDE: slippy suds, downhill, a Bubble Gloopy on the bend                                                   10-13, flag 5
+  add(B(-3, 8.5, -118, 4.5, 12, { ice: 1 })); add(B(1, 7.5, -129, 12, 4.5, { ice: 1 })); add(B(7, 6.5, -139, 4.5, 12, { ice: 1 })); add(P(7, 6, -151, 4), 2);
+  coins.push(...line([-3, 9.5, -114], [-3, 9.5, -122], 4), ...line([-2, 8.5, -129], [5, 8.5, -129], 4), ...line([7, 7.5, -135], [7, 7.5, -143], 4));
+  // F. TWIST the ride: sideways and up, over the sea                                                                        14, flag 6
+  ride(7, 6, -154, [-18, 9.5, -184], 5.4, 3.5); add(P(-18, 9, -186, 4.5), 1);
+  // G. TWIST the pads: a staircase of them                                                                                  15-18, flag 7
+  add(pad(-18, 9.6, -193.5)); add(pad(-14, 10.4, -199)); add(pad(-17, 11.2, -204.6)); add(P(-17, 12, -212, 4), 1);
+  // H. the BLOOPER STEP: a shelf 5.3 m up; he blows his own bubble and bounces (a present of the Blooper stands beside it: D17)   19-20, flag 8
+  add(P(-17, 17.3, -219, 2.8, { need: 'bubble' })); add(P(-17, 17.3, -227, 4), 2);
+  // I. two fountains, one after the other: the BUBBLE TOWER                                                                 21-22, flag 9
+  gey(-17, 17.3, -229.5, 7); add(P(-17, 23, -235.3, 3.4)); gey(-17, 23, -237.2, 7); add(P(-17, 28.5, -243.3, 4), 1);
+  // J. two rides in a row, DOWN over the whole moon (whee)                                                                  23-24, flags 10, 11
+  ride(-17, 28.5, -246.3, [8, 22.5, -278], 5.6, 2.5); add(P(8, 22, -280, 3.6), 1);
+  ride(8, 22, -282.6, [8, 14.5, -330], 6.2, 1.5); add(P(8, 14, -332, 4.5), 2);
+  // K. COMBINE: pads, then a fountain, then a ride                                                                          25-30, flags 12, 13
+  add(pad(8, 14.3, -339.5)); add(pad(4, 14.6, -345)); add(pad(8, 15, -350.5)); add(P(8, 15, -358, 3.6));
+  gey(8, 15, -360.2, 8); add(P(8, 21.5, -366, 3.6), 1);
+  ride(8, 21.5, -368.6, [-20, 12.5, -408], 6.4, 4); add(P(-20, 12, -410, 4.5), 1);
+  // L. the second SOAP SLIDE: longer, two Bubble Gloopies                                                                   31-34, flag 14
+  add(B(-20, 11.5, -421.5, 4.5, 14, { ice: 1 })); add(B(-13, 10.5, -433, 14, 4.5, { ice: 1 })); add(B(-4, 9.5, -443, 4.5, 12, { ice: 1 })); add(P(-4, 9, -455, 4), 2);
+  coins.push(...line([-20, 12.5, -417], [-20, 12.5, -427], 5), ...line([-18, 11.5, -433], [-8, 11.5, -433], 5), ...line([-4, 10.5, -439], [-4, 10.5, -447], 4));
+  // M. everything once more, up to the GIANT ride                                                                           35-40, flags 15, 16
+  add(pad(-4, 9.5, -462.5)); add(pad(0, 10.1, -468)); add(pad(-4, 10.7, -473.5)); add(P(-4, 11, -481, 4), 1);
+  gey(-4, 11, -483.5, 8); add(P(-4, 17.5, -489.5, 3.6));
+  ride(-4, 17.5, -492, [-4, 12.5, -566], 8.5, 6); add(P(-4, 12, -568.5, 4.5), 2);
+  // N. the BUBBLE BATH: Bubble Gloop                                                                                        41-42, flag 17
+  add(B(-4, 12, -581, 4.5, 16)); const tub = add(P(-4, 12, -602, 12, { tub: 1 })); checks.push(C(-1, 12, -592.5));
+  coins.push(...line([-4, 13, -575], [-4, 13, -587], 5), ...ring([-4, 12, -602], 10.5, 12));
+  // off the path: three Golden Bits behind skill, and a secret under the start
+  opts.push(P(-9.5, 11, -101.5, 1.8, { opt: 1 }));                                         // bit 1: ride the first fountain to its top, JUMP again and hover across
+  opts.push(P(15, 15.5, -306, 2.2, { opt: 1 }));                                            // bit 2: pop OUT of the long ride half way (JUMP) and steer; a ride bubble there carries him on
+  ride(15, 15.5, -308, [9.5, 14.5, -330], 3.4, 2);
+  opts.push(P(-1.6, 14.9, -347.4, 1.7, { opt: 1, pop: 1 }), P(-7, 15.3, -349.6, 1.7, { opt: 1, pop: 1 }));   // bit 3: two more pop pads out over the sea, and back before they pop
+  opts.push(P(0, -2.5, 10, 2.5, { opt: 1 }));                                                // the secret: behind and below the start, a bell full of coins and a spring home
+  coins.push(...ring([-9.5, 11, -101.5], 1.1, 4), ...ring([15, 15.5, -306], 1.3, 5), [-1.6, 16, -347.4], ...ring([-7, 15.3, -349.6], 1, 4), ...ring([0, -2.5, 10], 1.5, 6));
+  enemies.push(E(0, 1, -27.6, 2.2, 0, 1.1), E(1, 7.5, -129, 3.5, 0, 1.2), E(7, 6, -152.4, 2.2, 0, 1.2), E(-17, 17.3, -228.6, 2.2, 0, 1.2), E(-13, 10.5, -433, 4, 0, 1.3), E(-4, 9, -456.6, 2.2, 0, 1.3), E(-4, 12, -581, 0, 4.5, 1.3));
+  toys.push(toy('crate', 3.8, 0, 2.6, 3), toy('crate', -3.9, 0, 1.8, 3), toy('shroom', -3.6, 0, -2.8, 1), toy('bush', 3.9, 0, -2.2, 2), toy('bell', 1.2, -2.5, 10.6, 5), toy('shroom', 2.2, 2, -70.2, 1), toy('bush', -0.6, 9, -109.8, 2), toy('crate', 9.4, 22, -279.2, 3), toy('shroom', -20, 12, -413.2, 1), toy('bush', -1.4, 12, -571.2, 2));
+  tips.push({ at: [0, 1, -26], r: 3.4, text: 'A RIDE BUBBLE! Walk into it. It floats you over the suds! ({JUMP} pops out.)' },
+    { at: [0, 2, -72], r: 3.6, text: 'POP PADS! They wobble... then POP! Keep hopping!' },
+    { at: [-3, 3, -99], r: 3.2, text: 'A BUBBLE FOUNTAIN! Step in. WHOOSH, up you go!' },
+    { at: [-3, 9, -107.5], r: 3.2, text: 'The SOAP SLIDE! Slippy slippy. Wheee!' },
+    { at: [-17, 28.5, -243.3], r: 3.2, text: 'Two rides DOWN over the whole Bubble Moon. Look at it all!' },
+    { at: [-5.5, 3, -99], r: 1.6, text: 'A Golden Bit, way up! Ride the fountain to the TOP, then {JUMP} and float over!', moves: 1 },
+    { at: [-4, 17.5, -489.5], r: 3, text: 'The GIANT ride bubble! Somebody is blowing bubbles over there...' },
+    { at: [-4, 12, -581], r: 3, text: "BUBBLE GLOOP's BUBBLE BATH! Ride a fountain up and bop him on the head!" });
+  // A flag on an island with a ride bubble stands in line with the bubble, 2.6 m before it: after a fall, UP alone walks him into the ride (cycle 8, director: at the flag's old place beside the path a held UP ran past the bubble into the suds, 5 times in 22 s)
+  for (const c of checks) for (const r of rides) { const p = plats.find(p => Math.hypot(p.x - c.x, p.z - c.z) < (p.r || 2) && Math.abs(p.y - c.y) < 0.1); if (!p || Math.abs(r.y - p.y) > 0.6) continue;
+    const d = Math.hypot(p.x - r.x, p.z - r.z); if (d > (p.r || 2) + 1.2 || d < 0.01) continue; c.x = r.x + (p.x - r.x) / d * 2.6; c.z = r.z + (p.z - r.z) / d * 2.6; }
+  return toyCoins({ name: 'Bubble Moon', emoji: '🫧', theme: 'bubble', start: [0, 0, 2], fallBelow: 9, sign: 'BUBBLE MOON',
+    tip: 'Bubble Moon! Here the BUBBLES are the ground. Hop in!',
+    plats: [...plats, ...opts], coins, enemies, springs: [S(-1.3, -2.5, 9.2)], checks, goal: null, rails: [],
+    bits: [[-9.5, 12.3, -101.5], [15, 16.8, -306], [-7, 16.6, -349.6]], toys, tips, rides, geysers, bgloop: [tub.x, tub.y, tub.z],
+    gifts: [{ toy: 'bubble', at: [0, 0, -2.6] }, { toy: 'bubble', at: [-14.9, 12, -211.4] }],
+    toyTips: [{ at: [-17, 12, -212], r: 3.2, toy: 'bubble', text: '{DUSTY} Too high! {TOY} a bubble, BOUNCE, {JUMP}!' }, { at: [0, 0, -4.5], r: 2, toy: 'bubble', text: 'The BUBBLE BLOOPER! {TOY} blows a bubble. Jump on it: BOING!' }] });
+})();
+LEVELS.push(BUBBLE_MOON);
+const BUB_LI = LEVELS.length - 1;
+// D18: Bubble Moon is open as soon as Grass Islands has been finished, whatever `unlocked` says (which still counts levels 1 to 7 in order, as before).
+const bubOpen = () => !!(progress.unlocked >= 2 || (progress.best && progress.best[0] != null));
+const levelOpen = i => i < progress.unlocked || (i === BUB_LI && bubOpen());
+// loadProgress keeps only the fields it knows: this wrap reads ours back too (nothing in the save is renamed or removed).
+{ const bubLoad = loadProgress; loadProgress = function () { bubLoad(); try {
+  const s = JSON.parse(localStorage.getItem('roboJump3D') || '{}');
+  if (s && s.bubbleFriend) progress.bubbleFriend = true;
+  if (s && s.bubbleDoor) progress.bubbleDoor = true;
+  if (progress.unlocked > BUB_LI) progress.unlocked = BUB_LI;   // `unlocked` still counts levels 1 to 7, as before this world: Bubble Moon is opened by bubOpen() alone
+} catch (_) {} }; }
+
 // ---------- MOON BASE, the hub ("a cozy little home on the Moon", LORE): the place he comes home to. Data only; logic in p04f-hub, drawing in r07-hub-draw ----------
 // It has the shape of a level but is NOT in LEVELS (saves index levels by number): newHub() below lends it to newWorld for one call. W.hub === true, W.li === LEVELS.length.
 // North (-z) is straight ahead of where he lands. Six star gates stand round the north side, in the order of LEVELS.
 const HUBR = 21.2;   // how far he can walk or fly from the middle: the crater's rim below, the base's air bubble above (it goes BOING)
 const hubAt = (deg, r) => [Math.sin(deg * Math.PI / 180) * r, 0, -Math.cos(deg * Math.PI / 180) * r];   // degrees clockwise from north
-const HUB_DOORS = [0, 36, 72, 108, -72, -36, -144].map((deg, i) => { const [x, , z] = hubAt(deg, 17); return { i, x, z, nx: -x / 17, nz: -z / 17 }; });   // nx, nz: the way it faces, to the middle of the base
+const HUB_DOORS = [0, 36, 72, 108, -72, -36, -144, -90].map(   /* the eighth, due west between the shop and gate 5: Bubble Moon (LEVELS[7]; D18) */ (deg, i) => { const [x, , z] = hubAt(deg, 17); return { i, x, z, nx: -x / 17, nz: -z / 17 }; });   // nx, nz: the way it faces, to the middle of the base
 // Zip's shop. LORE: "Zip the Space Shopkeeper". A thing is bought once and kept for ever: progress.shop = { id: true }. look: worn like the arcade's looks (LOOKS in p02). power: matters in play.
 const SHOP = [
   { id: 'antenna', name: 'STAR ANTENNA', cost: 40, look: 1 },
@@ -607,6 +703,16 @@ function hurt(pl, fromX, fromZ, push = 6) {
   pl.vx = dx * push; pl.vz = dz * push; pl.vy = 8; pl.ground = null; pl.jumping = false; pl.pound = false; pl.inv = 1.3; stopMoves(pl);
   emit('ouch');
 }
+// Which way is on, from flag c? The view after a fall looks that way (D18-masher), so UP goes down the path: toward the next island of the main path,
+// or toward the spring on this island when the next one is too high to jump to. An angle for cam.yaw (0 looks along -z); null if there is no way to tell.
+function pathYaw(c) {
+  if (W.boss || W.crab || W.hub) return null;
+  const main = W.plats.filter(p => !p.opt), here = main.findIndex(p => Math.abs(p.cy - c.y) < 1 && inside(p, c.x, c.z, 0.5)); if (here < 0) return null;
+  const n = main[here + 1], sp = n && n.cy - c.y > 2.2 && !n.need ? W.springs.find(s => Math.abs((s.goo > 0 ? s.gy : s.y) - c.y) < 0.6 && inside(main[here], s.x, s.z, 0)) : null;
+  const can = W.junk && W.junk.cannons && W.junk.cannons.find(q => Math.abs(q.y - c.y) < 1 && inside(main[here], q.x, q.z, 0));   // the Junkyard: into the launcher
+  const t = can || sp || (n ? { x: n.x + (n.move ? n.move[0] / 2 : 0), z: n.z + (n.move ? n.move[2] / 2 : 0) } : W.goal); if (!t || Math.hypot(t.x - c.x, t.z - c.z) < 0.5) return null;
+  return Math.atan2(c.x - t.x, c.z - t.z);
+}
 function respawn() {
   const pl = W.player, c = W.check;
   Object.assign(pl, newPlayer({ x: c.x, y: c.y + 2.5, z: c.z }));
@@ -619,6 +725,8 @@ function step(inp) {
   const pl = W.player;
   W.t += DT;
   movePlats(W.t);
+  // in a rocket launcher or flying from one, with the stick pushed the way it goes: the buttons do nothing, he stays on the ride (B19). Stick at rest or pulled back: JUMP, BOP or DASH lets go, as ever
+  if (pl.shot && inp.mx * Math.sin(pl.shot.c.face) + inp.mz * Math.cos(pl.shot.c.face) > 0.4) { inp = Object.assign({}, inp, { jump: false, jumpHit: false, bop: false, dash: false }); pl.buffer = pl.dashBuf = 0; }
   movePlayer(pl, inp);   // every move he has: p04b-player
   // coins
   for (const c of W.coins) {
@@ -635,6 +743,7 @@ function step(inp) {
   updateHub(inp);    // Moon Base, and what he bought there (p04f-hub)
   updateDusty();     // Dusty at his side, her dust clouds (p04h-dusty)
   updateMid();       // the middle worlds' things: chime crystals, Burp Bubbles and hot lava, the arena that changes (p04g-mid)
+  updateBubbleMoon(inp);   // Bubble Moon's ride bubbles, fountains, pop pads and Bubble Gloop (p04i-bubble)
   updateCrab(inp);   // Junkyard Pinch's fight (p05b-pinch)
   if (W.boss) updateBoss();
   // the goal rocket
@@ -692,6 +801,7 @@ const MV = {
   DASH_R: 1.6,                                                     // a Gloopy this near a dash is bopped
   LONG_V: 14.4, LONG_UP: 10, LONG_GRACE: 0.2,                      // JUMP in a dash, or this soon after it
   CARRY_K: 2, CARRY_REST: 0.6,                                     // how slowly a long jump or a rail launch loses its speed (stick pushed / at rest)
+  LEDGE: 0.9,                                                      // under the top of a cliff by this much or less, pushing at it: up and over
   WIND: 0.1, BOUNCE_V: 14.6, BOUNCE_GRACE: 0.12, SPRING_SLAM: 25,  // pound: hang, then drop; JUMP as it lands bounces 1.5 jumps high; onto a spring: higher than a spring
   RAIL_V: 10, RAIL_MIN: 7, RAIL_MAX: 15, RAIL_R: 0.7, RAIL_HOP: 5, // rails: cruising speed, limits, how far to the side he still catches it, hop at the end
 };
@@ -707,6 +817,17 @@ function landsSoon(pl) {   // would he touch an island before a buffered press r
     if (vy <= 0) for (const p of W.plats) if (p.on && was >= p.cy - 0.12 && y <= p.cy + 0.02 && inside(p, x, z)) return true;
   }
   return false;
+}
+
+// Is there anything under him for a ground pound to land on? Over a gap BOP used to be a plunge into nothing: 221 of 265 of a button-masher's falls (B26, D18-masher).
+function poundLands(pl) {
+  if (W.boss || W.crab || W.hub) return true;   // an arena is ground all round
+  for (const p of W.plats) {
+    if (!p.on || p.cy > pl.y + 0.3) continue;
+    const t = MV.WIND + (pl.y - p.cy) / -POUND_V, go = 0.2 * t; if (t < 1.6 && inside(p, pl.x + pl.vx * go, pl.z + pl.vz * go, p.move || p.orbit || p.swing || p.carry ? 0.7 : 0.15)) return true;
+  }
+  if (W.poundable && W.poundable(pl)) return true;   // a level with things of its own to pound on (not islands, not his bubbles) sets W.poundable = pl => boolean
+  return W.kit.bubbles.some(b => b.y < pl.y && Math.hypot(b.x - pl.x, b.z - pl.z) < b.r + 0.3);
 }
 
 function movePlayer(pl, inp) {
@@ -777,6 +898,7 @@ function moveFree(pl, inp) {
   // BOP: spin on the ground, smash down in the air (a short hang first, so it reads)
   if (inp.bop) {
     if (pl.ground && pl.spin <= 0) { pl.spin = SPIN_TIME; emit('spin'); }
+    else if (!pl.ground && !pl.pound && pl.spin <= 0 && !poundLands(pl)) { pl.spin = SPIN_TIME; emit('spin'); }   // nothing under him to pound: he twirls and flies on
     else if (!pl.ground && !pl.pound && pl.spin <= 0) {
       stopMoves(pl); pl.pound = true; pl.wind = MV.WIND; pl.poundJump = false; pl.jumping = false; pl.vx *= 0.2; pl.vz *= 0.2; emit('poundStart');
     }
@@ -791,6 +913,12 @@ function moveFree(pl, inp) {
   if (pl.hovering) { pl.vy = Math.max(pl.vy, -HOVER_FALL); pl.fuel -= DT; }
   pl.vy = Math.max(pl.vy, -30);
   pl.x += pl.vx * DT; pl.y += pl.vy * DT; pl.z += pl.vz * DT;
+
+  const cl = offCliff(pl.x, Math.max(pl.y, pl.prevY), pl.z, ROBO_R);   // prevY: coming down onto its top is a landing, never a push out through the side
+  if (cl) {   // against a cliff: it stops him. Nearly up, and he pushes at it: up and over he goes (let go of the stick, or push away, and he just drops)
+    pl.x = cl.x; pl.z = cl.z; const v = pl.vx * cl.nx + pl.vz * cl.nz; if (v < 0) { pl.vx -= v * cl.nx; pl.vz -= v * cl.nz; }
+    if (cl.deep < MV.LEDGE && inp.mx * cl.nx + inp.mz * cl.nz < -0.4 && !pl.pound && pl.vy < 5) { pl.vy = Math.sqrt(2 * GRAV * (cl.deep + 0.2)); pl.jumping = false; pl.hovering = false; if (pl.dash > 0) pl.dash = 0; emit('ledge'); }
+  }
 
   // land on islands (you can jump up through them from below)
   const wasGround = pl.ground; let slammed = false;
@@ -818,6 +946,16 @@ function moveFree(pl, inp) {
     s.squish *= 0.9;
   }
   if (slammed && pl.ground && (inp.jump || pl.poundJump)) superBounce(pl);
+}
+// A CLIFF: a box island with wall: metres is solid from just under its top down that far (every other island can be jumped through from below and has no sides).
+// Where a round thing of radius rad at x, y, z has to be to stand clear of it, the side it is on (nx, nz) and how deep under the top it is; null = clear.
+function offCliff(x, y, z, rad) {
+  for (const p of W.plats) {
+    if (!p.wall || !p.on) continue; const deep = p.cy - y; if (deep < 0.12 || deep > p.wall) continue;
+    const dx = x - p.cx, dz = z - p.cz, ox = p.w / 2 + rad - Math.abs(dx), oz = p.d / 2 + rad - Math.abs(dz); if (ox <= 0 || oz <= 0) continue;
+    const sx = Math.sign(dx) || 1, sz = Math.sign(dz) || 1; return ox < oz ? { x: x + sx * ox, z, nx: sx, nz: 0, deep } : { x, z: z + sz * oz, nx: 0, nz: sz, deep };
+  }
+  return null;
 }
 function superBounce(pl) {
   pl.vy = MV.BOUNCE_V; pl.ground = null; pl.coyote = 0; pl.buffer = 0; pl.jumping = false; pl.slam = 0; pl.bounce = 0.5; pl.squash = 0.5; emit('bounce');
@@ -886,6 +1024,7 @@ function initThings() {   // from newWorld, before the islands are first placed
   W.toys = (L.toys || []).map(t => Object.assign({}, t, { open: false, t: 0, coins: t.coins || [] }));
   for (const t of W.toys) for (const i of t.coins) { const c = W.coins[i]; c.hy = c.y; c.y = -999; }   // its coins wait inside it
   W.tips = (L.tips || []).map(t => Object.assign({ seen: false }, t));
+  W.puffs = makePuffs(L); W.puffed = 0;
   W.crowd = []; W.cheered = {}; W.wasPound = false;
   let who = 0;
   const stand = (x, y, z, at) => W.crowd.push({ x, y, z, at, who: who++ % 11, cheer: 0 });
@@ -898,6 +1037,19 @@ function initThings() {   // from newWorld, before the islands are first placed
   for (const e of W.enemies) { const p = W.plats.find(q => q.move && q.r && Math.hypot(e.x - q.x, e.z - q.z) < q.r && Math.abs(e.y - q.y) < 0.5); if (p) { e.ride = p; e.ox = e.x - p.x; e.oz = e.z - p.z; } }
 }
 function openToy(t) { t.open = true; spawnBolts(t.x, t.y + 0.5, t.z, t.k === 'crate' ? 6 : 3); t.coins.forEach((i, k) => { const c = W.coins[i]; if (!c.got) { c.y = c.hy; c.auto = 0.22 + k * 0.13; } }); emit('toy', t); }   // its coins burst out, then fly to him one by one
+// ----- GIGGLE CLOUDS (D18-masher): level field puffs: [[x, z, top, r]]. A fat white cloud under a gap of the main path. A Robo who misses the jump lands on it, it squashes, giggles
+// and throws him back up a little higher than the path (top), with his speed as it was and his air moves full again. He steers himself. Only under the first stretch of a level. -----
+const PUFF = { DOWN: 2.7, UP: 1.9 };
+const makePuffs = L => (L.puffs || []).map(q => ({ x: q[0], z: q[1], top: q[2], r: q[3], y: q[2] - PUFF.DOWN, sq: 0, n: 0 }));
+function updatePuffs(pl) {
+  for (const c of W.puffs) {
+    c.sq = Math.max(0, c.sq - DT * 1.4);
+    if (pl.vy < 0 && !pl.ground && !pl.grind && pl.prevY >= c.y - 0.3 && pl.y <= c.y && Math.hypot(pl.x - c.x, pl.z - c.z) < c.r + 0.3) {
+      pl.y = c.y; pl.vy = Math.sqrt(2 * GRAV * (PUFF.DOWN + PUFF.UP)); pl.jumping = false; pl.pound = false; stopMoves(pl); refillAir(pl); pl.squash = 1.35; pl.coyote = 0; pl.buffer = 0;
+      c.sq = 1; c.n++; W.puffed++; emit('puff', c);
+    }
+  }
+}
 function updateThings() {   // once a step, from step(), after the Gloopies
   if (!W.toys) return;
   const pl = W.player, li = W.li;
@@ -910,6 +1062,16 @@ function updateThings() {   // once a step, from step(), after the Gloopies
   // a flag counts as soon as he stands on its island (and only ever moves him forward)
   const g = pl.ground && pl.ground !== 'boss' ? pl.ground : null;
   if (g) W.checks.forEach((c, i) => { if (!c.hit && i > W.checks.indexOf(W.check) && Math.abs(g.cy - c.y) < 1 && inside(g, c.x, c.z, 0.5)) { c.hit = true; W.check = c; emit('check', c); } });
+  if (!W.boss && !W.crab && !W.hub) {   // and a flag he flew over (low above its island), or left behind him on the main path, counts too: a child in a hurry is never sent back past one (D18-masher)
+    const main = W.main || (W.main = W.plats.filter(p => !p.opt)), at = g ? main.indexOf(g) : -1;
+    W.checks.forEach((c, i) => {
+      if (c.hit || i <= W.checks.indexOf(W.check)) return;
+      if (c.isl === undefined) c.isl = main.findIndex(p => Math.abs(p.cy - c.y) < 1 && inside(p, c.x, c.z, 0.5));
+      const p = main[c.isl], was = c.over; c.over = !!p && pl.y > c.y - 0.5 && pl.y < c.y + 5 && inside(p, pl.x, pl.z, 0);
+      if (p && (at > c.isl || was && !c.over && pl.y > c.y - 0.5)) {   // as he leaves the air over it (landing there takes it the ordinary way, above)
+        c.hit = true; W.check = c; emit('check', c); }
+    });
+  }
   // the little robots cheer when their flag is taken, and all the way in to the rocket
   for (const b of W.crowd) {
     b.cheer = Math.max(0, b.cheer - DT);
@@ -949,6 +1111,7 @@ function updateThings() {   // once a step, from step(), after the Gloopies
   }
   W.wasPound = pl.pound;
   for (const tp of W.tips) if (!tp.seen && Math.hypot(pl.x - tp.at[0], pl.z - tp.at[2]) < tp.r && Math.abs(pl.y - tp.at[1]) < 3) { tp.seen = true; if (!tp.moves || typeof DASHWORD !== 'undefined') emit('tip', tp.text); }
+  updatePuffs(pl);
   // a fall is over quickly: once he is well below every island near him he boings back to his flag
   if (W.L.fallBelow && pl.vy < 0) {
     let floor = Infinity; for (const p of W.plats) if (Math.hypot(p.cx - pl.x, p.cz - pl.z) < 26 + (p.r || p.w / 2) && p.cy < floor) floor = p.cy;
@@ -1077,6 +1240,7 @@ function updateBubbles(pl) {
       b.y += (want - b.y) * Math.min(1, DT * 4); e.cx = b.x; e.cz = b.z; e.y = b.y - 0.5;
     } else {
       const k = Math.max(0, 1 - TK.BUB_K * DT); b.vx *= k; b.vz *= k; b.x += b.vx * DT; b.z += b.vz * DT;
+      const cl = offCliff(b.x, b.y, b.z, b.r * 0.8); if (cl) { b.x = cl.x; b.z = cl.z; if (cl.nx) b.vx *= -0.3; else b.vz *= -0.3; }   // it stops at a cliff and waits there
       const px = b.x - pl.x, pz = b.z - pl.z, d = Math.hypot(px, pz);
       if (pl.ground && pl.moving > 1 && d < b.r * 0.6 && b.t > 0.6 && Math.abs(b.y - pl.y - b.ry) < 0.8) { b.vx = pl.vx * 1.15; b.vz = pl.vz * 1.15; }   // he pushes it along
       if (W.boss && W.boss.puddles.some(p => Math.hypot(p.x - b.x, p.z - b.z) < b.r + 1)) { mopGoo(b.x, b.z, b.r + 1); popBubble(b); continue; }
@@ -1138,7 +1302,13 @@ function updateToys(inp) {   // once a step, from step(), last of the things
   updateGlove(pl); updateBubbles(pl); updateSlurp(pl); updateBolts(pl);
   for (const b of W.buttons) b.t += DT;
   for (const p of W.plats) if (p.outAt && !p.out && W.t >= p.outAt) { p.out = true; emit('unfold', p); }
-  for (const t of W.toyTips) if (!t.seen && hasToy(t.toy) && K.show <= 0 && Math.hypot(pl.x - t.at[0], pl.z - t.at[2]) < t.r && Math.abs(pl.y - t.at[1]) < 3) { t.seen = true; emit('tip', t.text); }
+  for (const t of W.toyTips) if (!t.seen && hasToy(t.toy) && !(t.pick && id !== t.toy) && K.show <= 0 && Math.hypot(pl.x - t.at[0], pl.z - t.at[2]) < t.r && Math.abs(pl.y - t.at[1]) < 3) { t.seen = true; emit('tip', t.text); }
+  // at a step that needs a toy (toyTips with pick: text) with another one in his hand: a picture of the toy to pick, again every 7 s; once it is in his hand, what to do with it (B27)
+  const had = K.pick || null; K.pick = null;
+  for (const t of W.toyTips) if (t.pick && hasToy(t.toy) && K.show <= 0 && !(t.goo && !W.springs.some(s => s.goo > 0)) && Math.hypot(pl.x - t.at[0], pl.z - t.at[2]) < t.r + 1.5 && Math.abs(pl.y - t.at[1]) < 3) {
+    if (id !== t.toy) { K.pick = t.toy; t.asked = true; if ((t.again = (t.again || 0) - DT) <= 0) { t.again = 7; emit('tip', t.pick); } } else if (t.asked) { t.asked = false; t.again = 0; t.seen = true; emit('tip', t.text); }
+  }
+  if (had !== K.pick) emit('toyWant', K.pick);
   if (K.grew) { const g = K.grew; K.grew = ''; emit('toyGrow', { id: g, size: toySize(g) }); }
   if (K.dirty && (K.saveT += DT) > 1) { K.dirty = false; K.saveT = 0; saveProgress(); }
 }
@@ -1236,7 +1406,7 @@ function hubNext() { for (let i = 0; i < Math.min(progress.unlocked, LEVELS.leng
 function initHub() {   // from newHub
   if (!progress.doors) progress.doors = Math.max(1, Math.min(progress.unlocked, LEVELS.length));   // a save from before Moon Base: no fanfare for gates that were open anyway
   const H = W.hubs = { go: null, door: null, stand: null, say: 0, dustyT: 0, dustyN: 0, bumpT: 0, wallT: 0, moved: false, fanfare: [], fanT: 0, bell: 0 };
-  H.doors = HUB_DOORS.map(d => { const real = d.i < progress.unlocked, open = real && d.i < progress.doors; return Object.assign({ open, real, f: open ? 1 : 0, bump: 0 }, d); });
+  H.doors = HUB_DOORS.map(d => { const bub = d.i === BUB_LI, real = bub ? bubOpen() : d.i < progress.unlocked, open = real && (bub ? !!progress.bubbleDoor : d.i < progress.doors);   /* D18: Bubble Moon's gate opens after Grass Islands; it has its own 'seen open' field */ return Object.assign({ open, real, f: open ? 1 : 0, bump: 0 }, d); });
   for (const d of H.doors) if (d.real && !d.open) H.fanfare.push(d); H.fanT = 1.3;
   H.stands = HUB_STANDS.map(s => Object.assign({ hop: 0 }, s));
   H.king = progress.won ? Object.assign({ y: 0, state: 'sleep', t: 0, sq: 0, bops: 0, burp: 0, face: 0.9 }, HUB_KING) : null;
@@ -1311,7 +1481,7 @@ function updateHub(inp) {   // once a step, from step(), last
   }
   for (const d of H.doors) { dec(d, 'bump', 1.6); if (d.open) d.f = Math.min(1, d.f + DT * 0.9); }
   // a new gate opens, in front of him
-  if (H.fanfare.length && (H.fanT -= DT) <= 0) { const d = H.fanfare.shift(); d.open = true; progress.doors = Math.max(progress.doors || 1, d.i + 1); saveProgress(); H.fanT = 1.6; H.cheer = 3; emit('hubOpen', d); }
+  if (H.fanfare.length && (H.fanT -= DT) <= 0) { const d = H.fanfare.shift(); d.open = true; if (d.i === BUB_LI) progress.bubbleDoor = true; else progress.doors = Math.max(progress.doors || 1, d.i + 1); saveProgress(); H.fanT = 1.6; H.cheer = 3; emit('hubOpen', d); }
   // Dusty sweeps round her spot, and rolls up to say something when he comes by
   const D = H.dusty, dd = Math.hypot(pl.x - D.x, pl.z - D.z); D.swish = Math.max(0, D.swish - DT); H.dustyT = Math.max(0, H.dustyT - DT);
   if (dd < 3.2) { D.face = Math.atan2(pl.x - D.x, pl.z - D.z); if (H.dustyT <= 0) { H.dustyT = 9; D.swish = 0.8; emit('dusty', H.dustyN++); } }
@@ -1754,6 +1924,150 @@ function updateDusty() {   // once a step, from step()
   // never lost: too far behind (a cannon, a rocket, a warp), she arrives in a puff
   if (!falling && state !== 'watch' && state !== 'sweep' && Math.hypot(D.x - pl.x, D.y - pl.y, D.z - pl.z) > DS.LOST) { D.x = pl.x - Math.sin(pl.face) * 2; D.z = pl.z - Math.cos(pl.face) * 2; D.y = pl.y + 1; D.fly = true; emit('dustyPop', D); }
 }
+
+// ---------- Bubble Moon's machines and Bubble Gloop (logic only; drawn in r10-bubble-draw). Level data: p03e-bubble-level ----------
+// Standing rule 6: a bubble carries him only when he has walked into it himself, and JUMP (or BOP, or DASH) always lets go. A fountain lifts only whoever
+// stands in its column and never moves him sideways. Nothing here hurts Robo or takes anything from him.
+//   RIDE BUBBLES     W.bm.rides: state 'home' (waiting) → 'go' (he is inside: W.player.bub) → 'back' (popped; it grows again at home)
+//   BUBBLE FOUNTAINS W.bm.geysers: inside the column his rise eases to BM.GEY_V; air moves refilled
+//   POP PADS         islands with pop: 1: p.popT counts down from the moment he lands, then p.popped > 0 (not solid) until it has grown back
+//   the SUDS SEA     W.killY is raised to just under it: SPLOOSH, then the ordinary respawn at his flag
+//   BUBBLE GLOOP     W.bm.gl: 'wait' → 'float' (in his GIANT bubble over the bath; a fountain beside him reaches over his head) → 'hit' (bopped: he shrinks and
+//                    sinks a bit, giggles, drifts to another spot) x3 → 'sorry' → 'friend' (the rocket comes; progress.bubbleFriend)
+const BM = { CATCH_HOLD: 1.2, RIDE_R: 1.55, RIDE_OUT_V: 11.5, RIDE_BACK: 1.4, GEY_R: 1.7, GEY_V: 9, POP_T: 1.5, POP_BACK: 2.4, POP_HOP: 8, SEA: -7,
+  GL_R: 2.6, GL_H: 5.2, GL_S: [0.6, 0.6, 0.8, 1], GL_Y: [0.6, 0.6, 1.6, 2.6], GL_BOP_V: 14, GL_HIT: 1.5, GL_SORRY: 2.6 };   // GL_S, GL_Y: his size and how high his feet float, by bops left
+{ const bmPlatAt = platAt; platAt = function (p, t) { const a = bmPlatAt(p, t); if (p.pop) { if (p.popped > 0) a.on = false; else if (p.popT > 0 && p.popT < 0.7) a.warn = true; } return a; }; }
+function bmInit() {   // made the first time it is asked for (the title's preview draws a level before any step)
+  if (W.bm) return W.bm;
+  const L = W.L, m = W.bm = { any: L.theme === 'bubble', falls: W.falls, gey: null, rode: 0, rideEnds: 0, rideOuts: 0, geysered: 0, pops: 0, splash: 0, gl: null,
+    rides: (L.rides || []).map(r => Object.assign({}, r, { state: 'home', f: 0, t: 9, px: r.x, py: r.y, pz: r.z, n: 0 })),
+    geysers: (L.geysers || []).map(g => ({ x: g[0], y: g[1], z: g[2], h: g[3], n: 0, on: 1 })),
+    pads: W.plats.filter(p => p.pop) };
+  for (const p of m.pads) { p.popT = 0; p.popped = 0; }
+  if (m.any) W.killY = Math.max(W.killY, BM.SEA - 1.2);
+  if (m.any) W.poundable = pl => { const g = W.bm && W.bm.gl; return !!g && Math.hypot(pl.x - g.x, pl.z - g.z) < BM.GL_R * (g.s || 1) + 0.6; };   // BOP over Bubble Gloop is a pound, not a twirl (poundLands, p04b)
+  if (L.bgloop) {
+    const q = L.bgloop, friend = false;
+    m.gl = { cx: q[0], cy: q[1], cz: q[2], x: q[0], y: q[1] + BM.GL_Y[3], z: q[2] - 3.5, hp: 3, state: 'wait', t: 0, spot: 0, sq: 0, boing: 0, bops: 0, s: 1, friend };
+    m.gl.gey = { x: q[0], y: q[1], z: q[2] + 2, h: 1, n: 0, on: 0, gl: 1 }; m.geysers.push(m.gl.gey);
+  }
+  return m;
+}
+const bmGlTop = g => g.y + BM.GL_H * g.s;
+function bmGlPlace(g) {   // where he floats and where his fountain stands, for the bops he has left
+  const a = g.spot * 2.2 + 3.14159, k = Math.max(1, g.hp);
+  g.tx = g.cx + Math.sin(a) * 3.5; g.tz = g.cz + Math.cos(a) * 3.5; g.ty = g.cy + BM.GL_Y[k]; g.ts = BM.GL_S[k];
+  g.gey.x = g.cx - Math.sin(a) * 2.4; g.gey.z = g.cz - Math.cos(a) * 2.4; g.gey.h = BM.GL_Y[k] + BM.GL_H * BM.GL_S[k] + 1.2;
+}
+const bmMachine = () => { const m = W.bm, pl = W.player; return !m ? null : pl.bub ? 'ride' : m.gey ? 'fountain' : pl.ground && pl.ground !== 'boss' && pl.ground.pop ? 'pad' : null; };
+function updateBubbleMoon(inp) {   // once a step, from step(), after updateMid
+  const m = bmInit(); if (!m.any) return;
+  const pl = W.player;
+  if (W.falls !== m.falls) { m.falls = W.falls; m.out = null; if (pl.bub) { pl.bub.state = 'back'; pl.bub.t = 0; pl.bub = null; } }
+  if (pl.y < BM.SEA + 0.3 && pl.vy < 0 && !m.wet) { m.wet = true; m.splash++; emit('bubSploosh', { x: pl.x, y: BM.SEA, z: pl.z }); } else if (pl.y > BM.SEA + 1) m.wet = false;
+  // POP PADS
+  for (const p of m.pads) {
+    if (p.popped > 0) { if ((p.popped -= DT) <= 0) { p.popped = 0; emit('bubPadBack', p); } continue; }
+    if (p.popT > 0) {
+      if ((p.popT -= DT) <= 0) {
+        p.popT = 0; p.popped = BM.POP_BACK; m.pops++;
+        if (pl.ground === p) { pl.ground = null; pl.vy = BM.POP_HOP; pl.jumping = false; pl.coyote = 0; stopMoves(pl); refillAir(pl); pl.squash = 1.3; }   // POP! a little hop: he can still steer to the next one
+        emit('bubPadPop', p);
+      }
+    } else if (pl.ground === p) { p.popT = BM.POP_T; emit('bubPadWobble', p); }
+  }
+  // RIDE BUBBLES
+  for (const r of m.rides) {
+    if (r.state === 'back') { if ((r.t += DT) > BM.RIDE_BACK) { r.state = 'home'; r.t = 0; r.f = 0; r.px = r.x; r.py = r.y; r.pz = r.z; } }
+    else if (r.state === 'home') {
+      r.t += DT;
+      if (!pl.bub && !pl.shot && r.t > 0.5 && Math.abs(pl.y - r.y) < 1.4 && Math.hypot(pl.x - r.x, pl.z - r.z) < BM.RIDE_R) {   // he walked in
+        pl.bub = r; r.state = 'go'; r.f = 0; r.n++; m.rode++; stopMoves(pl); refillAir(pl); pl.spin = 0; emit('bubRide', r);
+      }
+    }
+  }
+  // A BUBBLE CATCHES HIM: popped out of a ride and landed nowhere, he does not go back to his flag; the ride grows round him again where he left it and carries on (rule 7; D18-c)
+  if (m.out) {
+    if (pl.ground || pl.bub || m.gey || pl.shot || pl.grind) m.out = null;
+    else if (pl.vy < 0) {
+      let floor = Infinity; for (const p of W.plats) if (Math.hypot(p.cx - pl.x, p.cz - pl.z) < 26 + (p.r || p.w / 2) && p.cy < floor) floor = p.cy;
+      if (pl.y < BM.SEA + 1.6 || (floor < Infinity && pl.y < floor - W.L.fallBelow + 2)) {
+        const o = m.out; m.out = null; pl.bub = o.r; o.r.state = 'go'; o.r.f = o.f; m.caught = (m.caught || 0) + 1; m.hold = BM.CATCH_HOLD; stopMoves(pl); refillAir(pl); pl.pound = false; emit('bubCatch', pl);
+      }
+    }
+  }
+  const r = pl.bub;
+  if (r) {
+    // Only JUMP pops him out (cycle 8, director: BOP and DASH do nothing in here, so a small hand that mashes every button is not thrown in the suds); a bubble that has just caught him holds for BM.CATCH_HOLD s
+    if (m.hold > 0) m.hold -= DT;
+    const let_go = r.f > 0.04 && r.f < 1 && inp.jumpHit && !(m.hold > 0);
+    if (!let_go) { stopMoves(pl); pl.pound = false; pl.spin = 0; }
+    const f0 = r.f; r.f = Math.min(1, r.f + DT / r.T);
+    const at = f => { const k = f * f * (3 - 2 * f); return [r.x + (r.to[0] - r.x) * k, r.y + (r.to[1] - r.y) * k + Math.sin(Math.PI * k) * (r.arc || 0) + Math.min(0.5, f * 8), r.z + (r.to[2] - r.z) * k]; };
+    const a = at(f0), b = at(r.f), vx = (b[0] - a[0]) / DT, vy = (b[1] - a[1]) / DT, vz = (b[2] - a[2]) / DT;
+    if (let_go) {   // JUMP pops him out with a bounce; he keeps the bubble's drift
+      pl.bub = null; r.state = 'back'; r.t = 0; m.rideOuts++; stopMoves(pl); refillAir(pl);
+      pl.vy = BM.RIDE_OUT_V; pl.carry = Math.hypot(vx, vz); pl.vx = vx; pl.vz = vz; pl.ground = null; pl.jumping = false; pl.pound = false; pl.coyote = 0; pl.buffer = 0; pl.squash = 1.4;
+      m.out = { r, f: r.f };   // if he lands nowhere, the same bubble catches him where he left it (below)
+      emit('bubRideOut', r);
+    } else {
+      r.px = b[0]; r.py = b[1]; r.pz = b[2];
+      Object.assign(pl, { x: b[0], y: b[1], z: b[2], prevY: b[1], vx, vy, vz, ground: null, coyote: 0, buffer: 0, jumping: false, hovering: false, pound: false });
+      if (Math.hypot(vx, vz) > 0.5) pl.face = Math.atan2(vx, vz);
+      if (r.f >= 1) {   // it sets him down: pop, a little hop
+        pl.bub = null; r.state = 'back'; r.t = 0; m.rideEnds++; refillAir(pl); pl.vx = pl.vz = 0; pl.vy = 4; pl.squash = 1.25; emit('bubRideEnd', r);
+      }
+    }
+  }
+  // BUBBLE FOUNTAINS
+  let inG = null;
+  if (!pl.bub && !pl.pound) for (const g of m.geysers) if (g.on > 0 && pl.y >= g.y - 0.3 && pl.y < g.y + g.h && Math.hypot(pl.x - g.x, pl.z - g.z) < BM.GEY_R) { inG = g; break; }
+  if (inG) {
+    if (pl.ground) { pl.ground = null; pl.y += 0.04; }
+    pl.vy += (BM.GEY_V - pl.vy) * Math.min(1, DT * 8); pl.jumping = false; pl.coyote = 0; stopMoves(pl); refillAir(pl);
+    if (m.gey !== inG) { inG.n++; m.geysered++; emit('bubGeyser', inG); }
+  }
+  m.gey = inG;
+  // BUBBLE GLOOP
+  const g = m.gl; if (!g) return;
+  g.t += DT; g.sq = Math.max(0, g.sq - DT * 1.5); g.boing = Math.max(0, g.boing - DT);
+  if (g.state === 'wait') {
+    bmGlPlace(g); g.x = g.tx; g.z = g.tz; g.y = g.ty; g.s = g.ts;
+    if (pl.ground && pl.ground !== 'boss' && pl.ground.tub) { g.state = 'float'; g.t = 0; g.gey.on = 1; emit('bglEnter', g); }
+    return;
+  }
+  if (g.state === 'friend') return;
+  if (g.state === 'sorry') {
+    g.y += (g.cy - g.y) * Math.min(1, DT * 2.5); g.s += (0.75 - g.s) * Math.min(1, DT * 3);
+    if (g.t > BM.GL_SORRY) {
+      g.state = 'friend'; g.t = 0; g.friend = true; progress.bubbleFriend = true;
+      let ux = pl.x - g.cx, uz = pl.z - g.cz; const l = Math.hypot(ux, uz); if (l < 3) { ux = 0; uz = 1; } else { ux /= l; uz /= l; }
+      W.goal = { x: g.cx + ux * 9, y: g.cy, z: g.cz + uz * 9 }; if (Math.hypot(W.goal.x - g.x, W.goal.z - g.z) < 4) { W.goal.x = g.cx - uz * 9; W.goal.z = g.cz + ux * 9; }
+      saveProgress(); emit('bglFriend', g);
+    }
+    return;
+  }
+  // floating (or just bopped): he drifts to his spot, bobbing
+  const k = Math.min(1, DT * 1.6); g.x += (g.tx - g.x) * k; g.z += (g.tz - g.z) * k; g.y += (g.ty - g.y) * k; g.s += (g.ts - g.s) * k;
+  if (g.state === 'hit') { if (g.t > BM.GL_HIT) { g.state = 'float'; g.t = 0; g.gey.on = 1; emit('bglFloat', g); } }
+  const d = Math.hypot(pl.x - g.x, pl.z - g.z), top = bmGlTop(g), R = BM.GL_R * g.s;
+  if (g.state === 'float' && d < R + 0.5 && pl.vy < 0 && pl.y <= top + 0.35 && pl.y > top - 1.3) {   // BOP! on the head
+    g.hp--; g.bops++; g.sq = 1; g.t = 0; g.spot++;
+    pl.vy = BM.GL_BOP_V; pl.pound = false; pl.jumping = false; pl.ground = null; stopMoves(pl); refillAir(pl); pl.squash = 1.4;
+    spawnBolts(g.x, top + 0.5, g.z, 6);
+    if (g.hp <= 0) { g.state = 'sorry'; g.gey.on = 0; emit('bglBop', g); emit('bglSorry', g); }
+    else { g.state = 'hit'; g.gey.on = 0; bmGlPlace(g); emit('bglBop', g); }
+  } else if (d < R + 0.3 && pl.y < top - 1.3 && pl.y + ROBO_H > g.y + 0.2 && g.boing <= 0) {   // bumping into his bubble: BOING, a soft push away. Nobody is hurt
+    const ux = d > 0.05 ? (pl.x - g.x) / d : 0, uz = d > 0.05 ? (pl.z - g.z) / d : 1;
+    pl.vx = ux * 6; pl.vz = uz * 6; pl.vy = Math.max(pl.vy, pl.y > g.y ? 4 : -2); g.boing = 0.5; g.sq = 0.6; stopMoves(pl); emit('bglBoing', g);
+  }
+}
+// Finishing Bubble Moon never opens anything else: levels 1 to 7 still open in their own order (D18).
+{ const bubFinish = finishLevel; finishLevel = function () {
+  if (W.li !== BUB_LI) { bubFinish(); if (progress.unlocked > BUB_LI) { progress.unlocked = BUB_LI; saveProgress(); } return; }   // `unlocked` stays a count of levels 1 to 7
+  if (progress.mid) delete progress.mid[W.li];
+  progress.best[W.li] = Math.max(progress.best[W.li] || 0, W.coinsGot); saveProgress();
+}; }
 // ---------- GIANT KING GLOOP: a fight in three phases, one per BONK, that ends in friendship ----------
 // Each phase is one pattern, always the same, so it can be learned. Every move has a wind-up you can see. Robo is never hurt: a bump is a bounce and a blink.
 //   entrance  he drops in out of the sky (JUMP skips it; Robo can move the whole time)
@@ -2131,6 +2445,16 @@ const sfx = (() => {
     arena:  [() => { thud(90, 0.5); tone(196, 0.05, 0.5, { w: 'brass', v: 0.13, to: 392, a: 0.03 }); [523, 659, 784].forEach((f, i) => tone(f, 0.25 + i * 0.07, 0.3, { w: 'bell', v: 0.09, echo: 1 })); }, 0.2, true],
     cheer:  [() => { for (let i = 0; i < 7; i++) giggle(i * 0.09, 520 + ((i * 137) % 400), 0.035); hiss(2400, 0, 0.9, { v: 0.12, q: 0.6, a: 0.15 }); }, 0.5],
     gasp:   [() => { hiss(900, 0, 0.3, { v: 0.14, to: 2600, q: 1, a: 0.08 }); tone(420, 0, 0.22, { w: 'sine', v: 0.05, to: 640, a: 0.05 }); }, 0.5],
+    // Bubble Moon (cycle 8): into a ride bubble, a pop, a fountain, a pad wobbling and growing back, the suds sea, Bubble Gloop
+    bubIn:  [() => { tone(300, 0, 0.3, { w: 'sine', v: 0.16, to: 900, a: 0.02 }); tone(600, 0.05, 0.25, { w: 'sine', v: 0.08, to: 1500, vib: [14, 30] }); hiss(900, 0, 0.25, { type: 'lowpass', v: 0.14, to: 2600 }); }, 0.15],
+    bubPop: [() => { const r = vary(0.12); tone(1250 * r, 0, 0.06, { w: 'sine', v: 0.2, to: 420 * r }); hiss(3200, 0, 0.07, { v: 0.28, q: 1.2 }); tone(1900 * r, 0.05, 0.08, { w: 'bell', v: 0.06 }); }, 0.05],
+    bubWhoosh: [() => { hiss(500, 0, 0.6, { v: 0.3, to: 3200, a: 0.05 }); [0, 0.08, 0.16, 0.24, 0.32].forEach((at, i) => tone(520 + i * 140, at, 0.09, { w: 'sine', v: 0.09, to: 760 + i * 140 })); }, 0.3],
+    bubWobble: [() => { tone(260, 0, 0.32, { w: 'sine', v: 0.13, to: 330, vib: [16, 60], a: 0.02 }); }, 0.12],
+    bubBack: [() => { tone(420, 0, 0.16, { w: 'sine', v: 0.07, to: 840, a: 0.02 }); }, 0.1],
+    bubSploosh: [() => { hiss(700, 0, 0.5, { type: 'lowpass', v: 0.4, to: 2400, a: 0.01 }); thud(150, 0.3); [0.12, 0.2, 0.3].forEach((at, i) => tone(900 + i * 260, at, 0.06, { w: 'sine', v: 0.08, to: 1300 + i * 260 })); }, 0.3, true],
+    bglGiggle: [() => { giggle(0, 330, 0.09); giggle(0.32, 392, 0.08); tone(165, 0, 0.5, { w: 'sine', v: 0.1, to: 220, vib: [9, 20] }); }, 0.4],
+    bglBop: [() => { thud(190, 0.5); tone(880, 0, 0.1, { w: 'sine', v: 0.2, to: 300 }); hiss(3000, 0, 0.1, { v: 0.3 }); giggle(0.14, 440, 0.09); }, 0.2, true],
+    bglSorry: [() => { duck(1.6, 0.3); [392, 330, 294, 262].forEach((f, i) => tone(f, i * 0.16, 0.3, { w: 'sine', v: 0.14, vib: [7, 12], a: 0.03 })); [523, 659, 784, 1047].forEach((f, i) => tone(f, 0.9 + i * 0.09, 0.4, { w: 'bell', v: 0.1, echo: 1 })); }, 0.5, true],
     // buttons
     click:  [() => { tone(880, 0, 0.07, { v: 0.2, to: 1240 }); tone(1760, 0.02, 0.05, { w: 'sine', v: 0.05 }); }],
     nope:   [() => { tone(250, 0, 0.1, { v: 0.09, to: 215 }); tone(200, 0.11, 0.16, { v: 0.09, to: 160 }); }],
@@ -2186,6 +2510,12 @@ const SONGS = {
     lead: [
       74,0,0,78, 0,0,81,0, 78,0,74,0, 69,0,0,0,  72,0,0,76, 0,0,79,0, 76,0,72,0, 67,0,0,0,  71,0,0,74, 0,0,79,0, 78,0,74,0, 71,0,74,0,  78,0,0,0, 81,0,78,0, 74,0,0,0, 0,0,0,0,
       81,0,81,0, 78,0,0,74, 0,0,78,0, 81,0,0,0,  79,0,79,0, 76,0,0,72, 0,0,76,0, 79,0,0,0,  76,0,0,73, 0,0,76,0, 81,0,0,79, 0,0,76,0,  78,0,74,0, 69,0,74,0, 74,0,0,0, 0,0,0,0 ] },
+  // A major, a lilting waltz feel in 6: bubbles going up. Bells and a soft bass; made up for this game
+  bubble: { name: 'Bubble Bath Bounce', bpm: 132, div: 2, bar: 12, swing: 0.08, wave: 'bell', v: 0.085, echo: 1, ring: 1.8, bass: '0...2...3...', arp: '.12.12.13.12', drums: 'k..hw.k..hwh', padW: 'triangle',
+    chords: [[45, 49, 52], [50, 54, 57], [52, 56, 59], [45, 49, 52], [42, 45, 49], [50, 54, 57], [52, 56, 59], [45, 49, 52]],
+    lead: [
+      69,0,73,0,76,0, 81,0,0,0,76,0,  78,0,74,0,78,0, 81,0,0,0,0,0,  80,0,76,0,80,0, 83,0,0,0,80,0,  81,0,0,0,76,0, 73,0,0,0,0,0,
+      73,0,76,0,81,0, 85,0,0,0,81,0,  83,0,81,0,78,0, 74,0,0,0,78,0,  76,0,80,0,83,0, 86,0,83,0,80,0,  81,0,0,0,85,0, 81,0,0,0,0,0 ] },
   // F major, slow and swaying: a lullaby for a cozy little home on the Moon
   moon: { name: 'Home on the Moon', bpm: 92, div: 2, bar: 8, swing: 0.1, wave: 'bell', v: 0.095, echo: 1, ring: 2.4, bass: '0...2...', arp: '..12.312', drums: 'k..hw..h', padW: 'triangle',
     chords: [[41, 45, 48], [45, 48, 52], [46, 50, 53], [48, 52, 55], [50, 53, 57], [46, 50, 53], [43, 46, 50], [48, 52, 55], [46, 50, 53], [48, 52, 55], [45, 48, 52], [50, 53, 57], [43, 46, 50], [48, 52, 55], [41, 45, 48], [41, 45, 48]],
@@ -2667,6 +2997,41 @@ function makeFlag(color) {
   part('s', M.gold, 0, 2.25, 0, 0.1, 0.1, 0.1, f);
   return f;
 }
+// The sides of a cliff (box island with wall: metres; it is solid, p04b offCliff): thick columns of rock or ice all round, and arrows up the front, for a player who does not read.
+function cliffGeo(tb, p, cols) {
+  const rnd = seedRand(p.x * 3.7 + p.z * 1.3), hw = p.w / 2, hd = p.d / 2, n = Math.round(p.w), m = Math.round(p.d);
+  const col = (x, z) => { const h = p.wall * (0.94 + rnd() * 0.22), s = 1.0 + rnd() * 0.25; tb.add(geo.box, hexMix(cols[Math.floor(rnd() * 3)], cols[1], rnd() * 0.4), x, -0.42 - h / 2, z, s, h, s, 0, (rnd() - 0.5) * 0.16, 0); };
+  for (let i = 0; i <= n; i++) for (const s of [-1, 1]) col((i / n * 2 - 1) * (hw - 0.45), s * (hd - 0.45 + (i % 2) * 0.12));
+  for (let i = 1; i < m; i++) for (const s of [-1, 1]) col(s * (hw - 0.45), (i / m * 2 - 1) * (hd - 0.45));
+  tb.add(geo.box, cols[2], 0, -0.4 - p.wall * 0.48, 0, p.w - 1, p.wall * 0.92, p.d - 1);
+  for (let k = 0; k < 3; k++) for (const s of [-1, 1]) tb.add(geo.box, k === 2 ? 0xffffff : 0xffee58, s * 0.42, -p.wall * 0.72 + k * 0.95, hd + 0.3, 1.15, 0.26, 0.14, 0, 0, -s * 0.72);
+}
+// GIGGLE CLOUDS (p04c updatePuffs): one instanced mesh; each is a heap of puffs with a face that looks up at whoever is about to land on it
+function buildPuffs() {
+  if (!W.puffs || !W.puffs.length) return;
+  if (!geo.giggle) {
+    const tb = triBuf(), R = seedRand(5);
+    for (let i = 0; i < 11; i++) { const a = i / 11 * 6.283, s = 0.3 + R() * 0.08; tb.add(geo.ico, hexMix(0xd4ddfc, 0xa0b4f0, R()), Math.cos(a) * 0.72, -0.16 - R() * 0.05, Math.sin(a) * 0.72, s, s * 0.62, s, 0, R() * 3, 0); }
+    for (let i = 0; i < 6; i++) { const a = i * 1.047 + 0.4; tb.add(geo.ico, hexMix(0xc9d4fa, 0xa9baf2, R()), Math.cos(a) * 0.36, -0.12, Math.sin(a) * 0.36, 0.38, 0.2, 0.38, 0, R() * 3, 0); }
+    tb.add(geo.ico, 0xbccaf8, 0, -0.14, 0, 0.5, 0.24, 0.5).add(geo.ico, 0xaebfee, 0, -0.32, 0, 0.74, 0.2, 0.74);
+    for (const f of [-1, 1]) {   // a face on each side, where the islands above do not hide it: two eyes, two pink cheeks, a big smile
+      const X = f * 0.72, Y = 0.05, Z = -0.02, k = 0.82;
+      for (const s of [-1, 1]) tb.add(geo.ico, 0x2a2350, X + s * 0.11 * k, Y, Z - 0.03, 0.04 * k, 0.03, 0.07 * k).add(geo.ico, 0xffffff, X + s * 0.11 * k + 0.012, Y + 0.025, Z - 0.055, 0.014, 0.01, 0.022).add(geo.ico, 0xff8fba, X + s * 0.2 * k, Y - 0.03, Z + 0.07, 0.05 * k, 0.025, 0.036 * k);
+      for (let i = 0; i < 6; i++) { const a = 0.35 + i / 5 * 2.44; tb.add(geo.ico, 0x2a2350, X + Math.cos(a) * 0.085 * k, Y - 0.015, Z + 0.06 + Math.sin(a) * 0.06, 0.02, 0.018, 0.02); }
+    }
+    geo.giggle = tb.done();
+  }
+  const im = new THREE.InstancedMesh(geo.giggle, giggleMat, W.puffs.length); im.frustumCulled = false; im.receiveShadow = true; G.root.add(im); G.puffs = im;
+}
+const giggleMat = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 1, emissive: 0x6f86e0, emissiveIntensity: 0.12 });
+function syncPuffs() {
+  if (!G.puffs) return;
+  W.puffs.forEach((c, i) => {
+    const q = c.sq, wob = q > 0 ? Math.sin((1 - q) * 22) * q * q : 0, r = c.r * 1.12 * (1 + 0.02 * Math.sin(clock * 1.6 + i));   // squashed flat, then it shakes with laughing
+    _e.set(0, wob * 0.12, wob * 0.05); G.puffs.setMatrixAt(i, _m4.compose(_v.set(c.x, c.y + Math.sin(clock * 0.9 + i * 1.7) * 0.12 - q * q * 0.5, c.z), _q.setFromEuler(_e), _s.set(r * (1 + wob * 0.12), r * 0.9 * (1 - wob * 0.4), r * (1 + wob * 0.12))));
+  });
+  G.puffs.instanceMatrix.needsUpdate = true;
+}
 function buildLevel() {
   if (G) { scene.remove(G.root); G.root.traverse(o => { if (o.geometry && !Object.values(geo).includes(o.geometry)) o.geometry.dispose(); }); }
   const L = W.L, T = THEMES[L.theme];
@@ -2684,7 +3049,8 @@ function buildLevel() {
     const g = new THREE.Group(), round = !!p.r, size = round ? p.r : Math.max(p.w, p.d) / 2;
     let m = p.ice ? iceM : islandMat;
     if (p.blink) m = new THREE.MeshStandardMaterial({ vertexColors: true, flatShading: true, side: THREE.DoubleSide, transparent: true, emissive: T.accent, emissiveIntensity: 0.35 });
-    const mesh = new THREE.Mesh(L.hub ? hubIslandGeo(p) : L.theme === 'junk' ? junkIslandGeo(p) : islandGeo(p, colsOf(p), { thin: !!(p.leaf || p.sink || p.cloud), cloud: !!p.cloud, lily: !!p.sink }), m);
+    const wallTb = p.wall ? triBuf() : null; if (wallTb) cliffGeo(wallTb, p, L.theme === 'ice' ? [0x7fd0f2, 0xb8ecff, 0x5b9fe0] : [T.rock, hexMix(T.rock, 0xffc890, 0.35), hexMix(T.rock, 0x1a0a20, 0.3)]);
+    const mesh = new THREE.Mesh(L.hub ? hubIslandGeo(p) : L.theme === 'junk' ? junkIslandGeo(p) : islandGeo(p, colsOf(p), { tb: wallTb, thin: !!(p.leaf || p.sink || p.cloud), cloud: !!p.cloud, lily: !!p.sink }), m); if (wallTb) mesh.geometry = wallTb.done();
     mesh.receiveShadow = true; mesh.castShadow = !p.blink; g.add(mesh);
     const still = !p.move && !p.blink && !p.orbit && !p.sink && !p.leaf && !p.cloud && p.hid === undefined;
     if (grass && still) {   // plants: gathered here, drawn as a handful of instanced meshes for the whole level
@@ -2746,7 +3112,7 @@ function buildLevel() {
       const sails = new THREE.Mesh(sb.done(), new THREE.MeshStandardMaterial({ vertexColors: true, flatShading: true, side: THREE.DoubleSide })); sails.position.set(pr.x, pr.y + 3.7, pr.z + 1.0); sails.castShadow = true; G.root.add(sails); G.spin.push(sails);
     }
   }
-  buildRails();
+  buildRails(); buildPuffs();
   // coins: one instanced mesh = one draw
   const cg = new THREE.CylinderGeometry(0.38, 0.38, 0.1, 16); cg.rotateX(Math.PI / 2);
   G.coins = new THREE.InstancedMesh(cg, mat(0xffd54f, { metalness: 0.6, roughness: 0.3, emissive: 0x9a6a00, emissiveIntensity: 0.5 }), Math.max(1, W.coins.length));
@@ -2759,7 +3125,7 @@ function buildLevel() {
   }
   for (const c of W.checks) { const f = makeFlag(0x9e9e9e); f.position.set(c.x, c.y, c.z); G.root.add(f); G.checks.push(f); }
   if (W.goal) { G.goal = makeRocket(); G.goal.position.set(W.goal.x, W.goal.y, W.goal.z); G.root.add(G.goal); }
-  const ec = { grass: 0xff5252, ice: 0x4fc3f7, lava: 0xff9100, glitch: 0x76ff03, boss: 0x7c4dff, junk: 0xffa726 }[L.theme];
+  const ec = { grass: 0xff5252, ice: 0x4fc3f7, lava: 0xff9100, glitch: 0x76ff03, boss: 0x7c4dff, junk: 0xffa726, bubble: 0x9fe6ff }[L.theme];
   for (const e of W.enemies) { const m = makeBlob(ec, 1.0, { glowy: L.theme === 'lava', cube: L.theme === 'glitch', brows: true }); G.root.add(m); G.enemies.push(m); }
   if (W.boss) {
     G.boss = makeBlob(0x7c4dff, BOSS_R * 2, { crown: true, crownScale: 0.42, brows: true }); G.root.add(G.boss);
@@ -2772,6 +3138,7 @@ function buildLevel() {
   }
   if (L.theme === 'junk') buildJunk();   // r05-junk-draw
   buildHub();   // Moon Base (r07-hub-draw); puts its Earth away in every other world
+  buildBubbleMoon();   // Bubble Moon: r10-bubble-draw
   buildMid();   // Crystal Caves, Lava Moon, Glitch Zone, King Gloop's arena: r06-mid-draw
 }
 
@@ -3170,6 +3537,7 @@ function toyEvent(type, d) {
   const pl = W.player;
   switch (type) {
     case 'gift': sfx.gift(); confettiAt(d.x, d.y + 1, d.z, 9); fxRing(d.x, d.y + 0.1, d.z, 0xffeb3b, 3); showMsg(TOYS[d.toy].name + '!', 2.4); showTip(TOY_SAY[d.toy].got() + (toysHad().length > 1 ? (touchUI ? '  Tap its picture to swap toys.' : '  R swaps toys.') : ''), 9); hud(); popToyBtn(); return true;
+    case 'toyWant': toyHud(); return true;   // the toy button pulses while the wrong toy is in his hand at a toy step
     case 'toyPick': sfx.toyPick(); showMsg(TOYS[d].name, 0.8); hud(); popToyBtn(); return true;
     case 'toyGrow': sfx.toyGrow(); confettiAt(pl.x, pl.y + 1.4, pl.z, 10); fxRing(pl.x, pl.y + 0.1, pl.z, 0xff4081, 3.5); cam.shake = Math.max(cam.shake, 0.2); showMsg(TOY_SAY[d.id].big[d.size], 2.2); hud(); popToyBtn(); return true;
     case 'glove': sfx.glove(); return true;
@@ -3206,6 +3574,7 @@ function toyHud() {
   $('hudBolts').hidden = !n; $('hudBolts').textContent = '🔩 ' + Math.max(0, n - W.bolts.length);
   document.body.classList.toggle('no-toy', !id); b.hidden = !id; if (!id) { toyShown = ''; return; }
   const key = id + toysHad().length; if (key !== toyShown) { toyShown = key; b.innerHTML = TOY_PIC[id] + (toysHad().length > 1 ? '<span class="key">' + (touchUI ? '⟳' : 'R') + '</span>' : '') + '<div class="grow"><i></i></div>'; b.setAttribute('aria-label', TOYS[id].name + ': tap for the next toy'); }
+  b.classList.toggle('pick', !!W.kit.pick);
   const s = toySize(id), g = TOYS[id].grow, from = s ? g[s - 1] : 0; b.querySelector('i').style.width = s > 1 ? '100%' : Math.min(100, (progress.toys[id] - from) / (g[s] - from) * 100) + '%';
 }
 document.getElementById('toyBtn').addEventListener('pointerdown', e => { e.preventDefault(); e.stopPropagation(); wakeAudio(); if (mode === 'play') { toysHad().length > 1 ? nextToy() : popToyBtn(); } });
@@ -3722,7 +4091,7 @@ function hubEvent(type, d) {
   switch (type) {
     case 'hubGo': sfx.gate(); burst(d.x, 2, d.z, col(d.i), 40, 7); fxRing(d.x, 2.1, d.z, col(d.i), 3.4, Math.atan2(d.nx, d.nz)); showMsg(LEVELS[d.i].emoji, 0.6); return true;
     case 'hubEnter': hubPending = d; flash(); return true;
-    case 'hubShut': sfx.snooze(); showTip('💤 "Zzz... ' + (d.i === 5 && progress.won ? 'after you visit King Gloop\'s planet again!' : LEVELS[d.i - 1].name + ' first, then I wake up!') + '"', 3.4); burst(d.x + d.nx, 2.6, d.z + d.nz, 0xffffff, 6, 2); return true;
+    case 'hubShut': sfx.snooze(); showTip('💤 "Zzz... ' + (d.i === 5 && progress.won ? 'after you visit King Gloop\'s planet again!' : LEVELS[d.i === BUB_LI ? 0 : d.i - 1].name + ' first, then I wake up!') + '"', 3.4); burst(d.x + d.nx, 2.6, d.z + d.nz, 0xffffff, 6, 2); return true;
     case 'hubOpen': sfx.button(); cam.shake = Math.max(cam.shake, 0.3); for (const y of [1.5, 3.2, 5.5]) confettiAt(d.x + d.nx, y, d.z + d.nz, 7); fxRing(d.x, 2.1, d.z, col(d.i), 5, Math.atan2(d.nx, d.nz)); showMsg('🔓 ' + LEVELS[d.i].name + '!', 2.4); return true;
     case 'hubWall': sfx.boing(); fxRing(d.x, d.y, d.z, 0x9fe8ff, 3.2, d.face); burst(d.x, d.y, d.z, 0xbfefff, 10, 3); return true;
     case 'hubBuy': sfx.gift(); confettiAt(d.s.x, 1.8, d.s.z, 10); fxRing(pl.x, pl.y + 0.1, pl.z, 0xffe14a, 3); showMsg(d.it.name + '!', 2.2); showTip(d.it.say || 'It is yours to keep! ' + (touchUI ? 'BOP' : 'X') + ' takes it off.', 4.5); hud(); return true;
@@ -4321,6 +4690,157 @@ function dustyEvent(type, d) {
     case 'dustyPop': burst(d.x, d.y + 0.6, d.z, 0xffd0ee, 14, 4); break;
   }
 }
+
+// ---------- Bubble Moon, drawn (the world part is p04i-bubble; the level p03e-bubble-level). ----------
+// buildBubbleMoon() is called at the end of buildLevel, syncBubbleMoon() from syncVisuals, bubbleEvent() from onEvent (for every event; it only adds).
+// Budget: EVERY bubble in the world (drifting ones, ride bubbles, pop pads, fountain bubbles, Bubble Gloop's GIANT bubble) is one InstancedMesh with one
+// soap-film material (a rim that shines in rainbow colours, a see-through middle): one draw call. The suds sea is one plane, its foam one InstancedMesh,
+// the foam on the islands another, the fountains' spouts and the ride bubbles' wand hoops one merged mesh.
+THEMES.bubble = { sky: 0x9fd0ff, fog: 0xf3c6e6, top: 0xff9fd2, mid: 0xffc9e6, rock: 0x8f78e0, ice: 0x8ff0e2, accent: 0xff8fd0, planets: [0xffc6e8, 0xbfe8ff, 0xfff2b0],
+  dome: [0x4d6fe0, 0x86b8ff, 0xffd9f0, 0xcdeeff], neb: [0xffffff, 0xffc0e8, 0xc0f0ff], hemi: [0xdfe9ff, 0xc79af0], sun: 0xfff0dc };
+HUB_COL.push(0xff8fd0);
+HUB_WORLDS.push({   // the eighth star gate: an arch of soap bubbles, and a bubble wand with a GIANT bubble on top
+  arch(t, L) { t.add(hubTorus(2.1, 0.3), 0xffc4ea, 0, 2.15, 0); for (let i = 0; i < 16; i++) { const a = -0.35 + i / 15 * 3.84, s = 0.3 + (i * 7 % 5) * 0.09; (i % 3 ? t : L).add(geo.s, [0xffffff, 0xbdf3ff, 0xffd0f0, 0xd9c8ff][i % 4], Math.cos(a) * 2.3, 2.15 + Math.sin(a) * 2.3, (i % 3 - 1) * 0.22, s); } },
+  model(t, L) { t.add(geo.s, 0xc8f4ff, 0, 1.5, 0, 1.25).add(geo.s, 0xffd0f0, 1.05, 0.7, 0.3, 0.55).add(geo.s, 0xe0d0ff, -1.0, 0.55, 0.2, 0.45).add(geo.s, 0xffffff, -0.6, 2.5, 0.2, 0.32).add(geo.c, 0xff8fd0, 0.9, -0.1, -0.2, 0.09, 1.3, 0.09, 0, 0, -0.5).add(hubTorus(0.45, 0.08, 14), 0xff8fd0, 0.45, 0.75, -0.2, 1, 1, 1, 0, 0, -0.5);
+    L.add(geo.s, 0xffffff, -0.42, 1.95, 0.95, 0.3, 0.2, 0.12).add(geo.s, 0xffffff, 0.3, 1.2, 1.12, 0.1); } });
+const bubFilm = new THREE.ShaderMaterial({ transparent: true, depthWrite: false, uniforms: { uT: { value: 0 }, fogC: { value: new THREE.Color(0xf3c6e6) } },
+  vertexShader: 'attribute float tint; varying vec3 vN; varying vec3 vV; varying float vF; varying float vT; void main(){ vec4 p = vec4(position, 1.0);\n#ifdef USE_INSTANCING\n p = instanceMatrix * p; vN = normalize(normalMatrix * mat3(instanceMatrix) * normal);\n#else\n vN = normalize(normalMatrix * normal);\n#endif\n vec4 mv = modelViewMatrix * p; vV = normalize(-mv.xyz); vF = smoothstep(70.0, 200.0, -mv.z); vT = tint; gl_Position = projectionMatrix * mv; }',
+  fragmentShader: 'uniform float uT; uniform vec3 fogC; varying vec3 vN; varying vec3 vV; varying float vF; varying float vT; void main(){ vec3 n = normalize(vN); float f = 1.0 - abs(dot(n, vV)); float rim = pow(f, 2.4);' +
+    ' vec3 ir = 0.5 + 0.5 * cos(6.2832 * (f * 1.5 + n.y * 0.35 + vT + uT * 0.07 + vec3(0.0, 0.33, 0.67)));' +
+    ' vec3 col = mix(vec3(0.82, 0.95, 1.0), ir, 0.35 + 0.55 * f); float hl = pow(max(dot(n, normalize(vec3(-0.45, 0.75, 0.5))), 0.0), 36.0); float h2 = pow(max(dot(n, normalize(vec3(0.5, -0.55, 0.45))), 0.0), 20.0) * 0.35;' +
+    ' col += vec3(hl + h2); float a = 0.13 + rim * 0.8 + hl + h2; col = mix(col, fogC, vF * 0.8); gl_FragColor = vec4(col, clamp(a, 0.0, 1.0) * (1.0 - vF * 0.6)); }' });
+const bubFoamMat = new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.55, flatShading: false, emissive: 0xff9fd8, emissiveIntensity: 0.1 });
+const bubSeaTex = (() => { const c = document.createElement('canvas'); c.width = c.height = 256; const x = c.getContext('2d'); x.fillStyle = '#b98be8'; x.fillRect(0, 0, 256, 256); const rnd = seedRand(77);
+  for (let i = 0; i < 150; i++) { const px = rnd() * 256, py = rnd() * 256, r = 5 + rnd() * 20; for (const [ox, oy] of [[0, 0], [256, 0], [0, 256], [-256, 0], [0, -256]]) { x.beginPath(); x.arc(px + ox, py + oy, r, 0, 6.3); x.fillStyle = ['rgba(255,255,255,0.5)', 'rgba(190,225,255,0.55)', 'rgba(255,190,235,0.6)'][i % 3]; x.fill(); x.lineWidth = 1.5; x.strokeStyle = 'rgba(255,255,255,0.95)'; x.stroke(); } }
+  const t = new THREE.CanvasTexture(c); t.wrapS = t.wrapT = THREE.RepeatWrapping; t.repeat.set(26, 26); return t; })();
+const BUB_HOME = { x: -14.8, z: -2.5, size: 1.9 };   // where Bubble Gloop lives in Moon Base once he is a friend: beside his own star gate (looks and giggles only; not solid)
+function bubGloopMesh(size) {
+  const g = new THREE.Group(), blob = makeBlob(0x45c8ff, size, { brows: false }); g.add(blob);
+  blob.traverse(o => { if (o.material && o.material.emissive && o.material.color.getHex() === 0x45c8ff) { o.material = o.material.clone(); o.material.transparent = true; o.material.opacity = 0.86; o.material.emissive.setHex(0xff9de0); o.material.emissiveIntensity = 0.22; } });
+  const k = size / 5.2, wand = new THREE.Group(); part('c', mat(0xff8fd0), 0, 0, 0, 0.09 * k, 1.6 * k, 0.09 * k, wand); const hoop = new THREE.Mesh(hubTorus(0.5, 0.09, 16), mat(0xff8fd0)); hoop.scale.setScalar(k); hoop.position.y = 1.25 * k; wand.add(hoop); wand.position.set(2.0 * k, 1.7 * k, 1.2 * k); wand.rotation.z = -0.5; g.add(wand);
+  return { g, blob, wand, blow: 0 };
+}
+function buildBubbleMoon() {
+  G.bub = null;
+  if (W.hub && progress.bubbleFriend) {   // at home in Moon Base: he bobs beside his gate and blows bubbles; he giggles when Robo comes up
+    const X = bubGloopMesh(BUB_HOME.size), n = liteGfx ? 5 : 9, sg = new THREE.SphereGeometry(1, 14, 10), tint = new Float32Array(n); for (let i = 0; i < n; i++) tint[i] = i / n;
+    sg.setAttribute('tint', new THREE.InstancedBufferAttribute(tint, 1)); X.g.position.set(BUB_HOME.x, 0, BUB_HOME.z); G.root.add(X.g);
+    const im = new THREE.InstancedMesh(sg, bubFilm, n); im.frustumCulled = false; im.renderOrder = 5; G.root.add(im); bubFilm.uniforms.fogC.value.setHex(THEMES.moon.fog);
+    G.bub = { home: X, im, n, hi: 0, giggles: 0 }; return;
+  }
+  if (W.L.theme !== 'bubble') return;
+  const m = bmInit(), V = G.bub = { n: 0, pads: [], rides: [], gey: [], drift: [], gl: null }, rnd = seedRand(808), lite = liteGfx;
+  bubFilm.uniforms.fogC.value.setHex(THEMES.bubble.fog);
+  // pop pads are bubbles: their island meshes are put away, the shared bubble mesh draws them
+  W.plats.forEach((p, i) => { if (p.pop) { G.plats[i].g.scale.setScalar(0.0001); V.pads.push({ p, k: 1, i: V.n++, j: V.n++ }); } });
+  for (const r of m.rides) V.rides.push({ r, k: 1, i: V.n++ });
+  for (const g of m.geysers) for (let k = 0; k < (lite ? 5 : 8); k++) V.gey.push({ g, ph: k / (lite ? 5 : 8), i: V.n++, ox: (rnd() - 0.5) * 1.6, oz: (rnd() - 0.5) * 1.6, s: 0.35 + rnd() * 0.45 });
+  const main = W.plats.filter(p => !p.opt);
+  for (let k = 0; k < (lite ? 50 : 130); k++) { const p = main[Math.floor(rnd() * main.length)], a = rnd() * 6.283, d = 7 + rnd() * 34; if (m.gl && Math.hypot(p.x + Math.cos(a) * d - m.gl.cx, p.z + Math.sin(a) * d - m.gl.cz) < 19) { k--; continue; }   /* none over Bubble Gloop's bath */ V.drift.push({ x: p.x + Math.cos(a) * d, y: p.y - 6 + rnd() * 20, z: p.z + Math.sin(a) * d, s: (0.4 + rnd() * rnd() * 3.4) * (d < 14 ? 0.5 : 1), ph: rnd() * 6.283, i: V.n++ }); }
+  for (let k = 0; k < (lite ? 14 : 44); k++) { const p = main[1 + Math.floor(rnd() * (main.length - 1))]; if (p.pop || p.tub) continue; const a = rnd() * 6.283, d = rnd() * ((p.r || Math.min(p.w, p.d) / 2) + 1); V.drift.push({ x: p.x + Math.cos(a) * d, y: p.y + 1.1 + rnd() * 2.2, z: p.z + Math.sin(a) * d, s: 0.22 + rnd() * 0.3, ph: rnd() * 6.283, i: V.n++, near: 1 }); }   // little ones over the path: he pops them as he runs
+  if (m.gl) V.glI = V.n++;
+  const sg = new THREE.SphereGeometry(1, 20, 12), tint = new Float32Array(V.n); for (let i = 0; i < V.n; i++) tint[i] = rnd();
+  sg.setAttribute('tint', new THREE.InstancedBufferAttribute(tint, 1));
+  V.im = new THREE.InstancedMesh(sg, bubFilm, V.n); V.im.frustumCulled = false; V.im.renderOrder = 5; G.root.add(V.im);
+  // the suds sea, and foam floating on it
+  V.sea = new THREE.Mesh(new THREE.PlaneGeometry(900, 900), new THREE.MeshStandardMaterial({ map: bubSeaTex, roughness: 0.6, color: 0xe8dcff })); V.sea.rotation.x = -Math.PI / 2; V.sea.position.y = BM.SEA; G.root.add(V.sea);
+  const foam = [], put = (x, y, z, s) => foam.push([x, y, z, s]);
+  for (const p of W.plats) {   // a heap of suds under every island (it stands in the sea like a bubble-bath mountain) and blobs of foam round its rim
+    const r = p.r || Math.max(p.w, p.d) / 2;
+    if (!p.pop) for (let k = 0; k < (lite ? 3 : 6); k++) { const a = rnd() * 6.283, d = rnd() * r * 0.9; put(p.x + Math.cos(a) * d, BM.SEA + rnd() * 1.2, p.z + Math.sin(a) * d, 2.2 + rnd() * 3.2); }
+    if (!p.pop && !p.ice) for (let k = 0; k < Math.min(p.tub ? 30 : lite ? 5 : 11, Math.round(r * 2.2)); k++) { const a = rnd() * 6.283, d = r * (0.93 + rnd() * 0.16); put(p.x + Math.cos(a) * d, p.y - 0.12 + rnd() * 0.2, p.z + Math.sin(a) * d, 0.3 + rnd() * 0.55); }
+    if (p.ice) for (const s of [-1, 1]) for (let k = 0; k < 7; k++) { const f = (k + rnd()) / 7 - 0.5; put(p.x + (p.w > p.d ? f * p.w : s * p.w / 2), p.y - 0.1, p.z + (p.w > p.d ? s * p.d / 2 : f * p.d), 0.35 + rnd() * 0.4); }
+  }
+  for (let k = 0; k < (lite ? 40 : 110); k++) { const p = main[Math.floor(rnd() * main.length)], a = rnd() * 6.283, d = 10 + rnd() * 60; put(p.x + Math.cos(a) * d, BM.SEA - 0.4 + rnd() * 0.9, p.z + Math.sin(a) * d, 1.5 + rnd() * 4.5); }
+  const fm = new THREE.InstancedMesh(geo.ico, bubFoamMat, foam.length); fm.frustumCulled = false; fm.receiveShadow = true;
+  foam.forEach((q, i) => { _e.set(q[0], q[2], q[1]); fm.setMatrixAt(i, _m4.compose(_v.set(q[0], q[1], q[2]), _q.setFromEuler(_e), _s.set(q[3], q[3] * 0.72, q[3]))); }); G.root.add(fm);
+  // the fountains' spouts and the ride bubbles' wand hoops: one merged mesh
+  const tb = triBuf();
+  for (const g of m.geysers) if (!g.gl) { tb.add(geo.c, 0xff8fd0, g.x, g.y + 0.16, g.z, 1.25, 0.32, 1.25).add(geo.c, 0xfff0fa, g.x, g.y + 0.36, g.z, 0.95, 0.14, 0.95).add(geo.c, 0x8ff0e2, g.x, g.y + 0.45, g.z, 0.6, 0.1, 0.6); }
+  for (const r of m.rides) { const a = Math.atan2(r.to[0] - r.x, r.to[2] - r.z); tb.add(hubTorus(1.5, 0.12, 22), 0xff8fd0, r.x, r.y + 1.55, r.z, 1, 1, 1, 0, a, 0).add(geo.c, 0xffe9f6, r.x, r.y + 0.03, r.z, 1.55, 0.06, 1.55);
+    for (const s of [-1, 1]) tb.add(geo.c, 0xfff0fa, r.x + Math.cos(a) * s * 1.5, r.y + 0.75, r.z - Math.sin(a) * s * 1.5, 0.1, 1.5, 0.1); }
+  const sm = new THREE.Mesh(tb.done(), decorMat); sm.castShadow = true; G.root.add(sm);
+  // GIANT rubber ducks bobbing in the suds (and two little ones in Bubble Gloop's bath): one instanced mesh
+  const dk = triBuf().add(geo.s, 0xffd83a, 0, 0.55, 0, 1.0, 0.75, 1.3).add(geo.s, 0xffd83a, 0, 1.45, 0.75, 0.62).add(geo.cone, 0xffd83a, 0, 0.95, -1.25, 0.45, 0.8, 0.3, -1.1).add(geo.s, 0xff8a1a, 0, 1.36, 1.38, 0.3, 0.12, 0.32).add(geo.s, 0x222222, 0.3, 1.62, 1.2, 0.09).add(geo.s, 0x222222, -0.3, 1.62, 1.2, 0.09).add(geo.s, 0xffe680, 0.85, 0.7, -0.1, 0.25, 0.4, 0.7).add(geo.s, 0xffe680, -0.85, 0.7, -0.1, 0.25, 0.4, 0.7).done();
+  V.ducks = []; for (let k = 0; k < (lite ? 6 : 10); k++) { const p = main[Math.floor((k + 0.5) / (lite ? 6 : 10) * (main.length - 3))], side = k % 2 ? 1 : -1, d = 11 + rnd() * 9; V.ducks.push({ x: p.x + side * d, y: BM.SEA + 0.2, z: p.z + (rnd() - 0.5) * 10, s: 2.4 + rnd() * 2.2, ry: rnd() * 6.283, ph: rnd() * 6.283 }); }
+  if (m.gl) for (const a of [0.9, 4.1]) V.ducks.push({ x: m.gl.cx + Math.sin(a) * 10.6, y: m.gl.cy, z: m.gl.cz + Math.cos(a) * 10.6, s: 0.75, ry: a + 3.14, ph: a, dry: 1 });
+  V.duckIm = new THREE.InstancedMesh(dk, decorMat, V.ducks.length); V.duckIm.frustumCulled = false; G.root.add(V.duckIm);
+  // BUBBLE GLOOP
+  if (m.gl) {
+    V.spout = new THREE.Mesh(triBuf().add(geo.c, 0xff8fd0, 0, 0.16, 0, 1.25, 0.32, 1.25).add(geo.c, 0xfff0fa, 0, 0.36, 0, 0.95, 0.14, 0.95).add(geo.c, 0x8ff0e2, 0, 0.45, 0, 0.6, 0.1, 0.6).done(), decorMat); G.root.add(V.spout);
+    V.gl = bubGloopMesh(BM.GL_H); G.root.add(V.gl.g);
+  }
+  syncBubbleMoon(0, W.player);
+}
+function syncBubbleMoon(dt, pl) {
+  if (G.bub && G.bub.home) {
+    const H = G.bub, X = H.home, d = Math.hypot(pl.x - BUB_HOME.x, pl.z - BUB_HOME.z), near = d < 3.4; bubFilm.uniforms.uT.value = clock;
+    X.g.position.y = 0.25 + Math.abs(Math.sin(clock * (near ? 5 : 1.8))) * (near ? 0.45 : 0.18); X.g.rotation.y = Math.atan2(pl.x - BUB_HOME.x, pl.z - BUB_HOME.z); X.wand.rotation.z = -0.5 + Math.sin(clock * 2.4) * 0.25;
+    const s = 1 + Math.sin(clock * 3.1) * 0.04; X.g.scale.set(1 / s, s, 1 / s);
+    if (near && !H.hi && dt > 0) { H.giggles++; sfx.bglGiggle(); showTip('🫧 Bubble Gloop: "Blub blub! Want to BLOW BUBBLES?"', 3); } H.hi = near;
+    for (let i = 0; i < H.n; i++) { const f = (clock * 0.16 + i / H.n) % 1, a = i * 2.4; _s.setScalar((0.16 + (i % 3) * 0.09) * Math.sin(Math.PI * f) * (near ? 1.5 : 1) + 0.001); H.im.setMatrixAt(i, _m4.compose(_v.set(BUB_HOME.x + Math.sin(X.g.rotation.y) * 0.9 + Math.sin(a + clock * 0.4) * f * 1.6, 1.3 + f * 4.6, BUB_HOME.z + Math.cos(X.g.rotation.y) * 0.9 + Math.cos(a + clock * 0.4) * f * 1.6), _q.identity(), _s)); }
+    H.im.instanceMatrix.needsUpdate = true; return;
+  }
+  const V = G.bub, m = W.bm; if (!V || !m) return;
+  bubFilm.uniforms.uT.value = clock;
+  const im = V.im, set = (i, x, y, z, sx, sy = sx, sz = sx) => im.setMatrixAt(i, _m4.compose(_v.set(x, y, z), _q.identity(), _s.set(sx, sy, sz)));
+  V.sea.position.x = Math.round(pl.x / 34.6) * 34.6; V.sea.position.z = Math.round(pl.z / 34.6) * 34.6;
+  for (const q of V.pads) {   // a pop pad: a fat bubble cushion with a smaller one inside; it wobbles before it pops and grows back
+    const p = q.p, want = p.popped > 0 ? (p.popped < 0.5 ? 1 - p.popped / 0.5 : 0) : 1; q.k += (want - q.k) * Math.min(1, dt * (want ? 9 : 30));
+    const wob = p.popT > 0 ? Math.sin(clock * (p.popT < 0.7 ? 46 : 22)) * (p.popT < 0.7 ? 0.12 : 0.05) : Math.sin(clock * 1.7 + p.x) * 0.02, r = (p.r + 0.25) * Math.max(0.001, q.k);
+    set(q.i, p.cx, p.cy - 0.62, p.cz, r * (1 + wob), 0.66 * Math.max(0.001, q.k) * (1 - wob), r * (1 + wob)); set(q.j, p.cx, p.cy - 0.6, p.cz, r * 0.6, 0.4 * Math.max(0.001, q.k), r * 0.6);
+  }
+  for (const q of V.rides) {
+    const r = q.r, want = r.state === 'back' ? 0 : r.state === 'home' ? Math.min(1, r.t / 0.5) : 1; q.k += (want - q.k) * Math.min(1, dt * (want ? 8 : 30));
+    const s = 1.6 * Math.max(0.001, q.k), go = r.state === 'go', wob = Math.sin(clock * (go ? 7 : 2.2) + r.x) * (go ? 0.05 : 0.03);
+    set(q.i, r.px, r.py + (go ? 0.75 : 1.55 + Math.sin(clock * 1.6 + r.z) * 0.12), r.pz, s * (1 + wob), s * (1 - wob), s * (1 + wob));
+  }
+  for (const q of V.gey) {   // bubbles rising up a fountain's column
+    const g = q.g, f = (q.ph + clock * (5 / Math.max(4, g.h))) % 1, on = g.on > 0 ? 1 : 0, s = q.s * Math.sin(Math.PI * Math.min(1, f * 1.15)) * on;
+    set(q.i, g.x + q.ox * (0.3 + f * 0.7) + Math.sin(clock * 3 + q.ph * 20) * 0.15, g.y + 0.5 + f * (g.h + 0.6), g.z + q.oz * (0.3 + f * 0.7), Math.max(0.001, s));
+  }
+  const playing = typeof mode !== 'undefined' && mode === 'play';
+  for (const q of V.drift) {   // drifting bubbles: touch one and it pops (looks and sound only), and grows back
+    const k = q.near ? 0.35 : 1, x = q.x + Math.sin(clock * 0.3 + q.ph) * 1.6 * k, y = q.y + Math.sin(clock * 0.45 + q.ph * 2) * 1.1 * k, z = q.z + Math.cos(clock * 0.26 + q.ph) * 1.6 * k;
+    if (q.gone > 0) { q.gone -= dt; set(q.i, x, y, z, 0.001); continue; }
+    if (playing && dt > 0 && Math.abs(x - pl.x) < q.s + 0.5 && Math.hypot(x - pl.x, y - pl.y - 0.7, z - pl.z) < q.s + 0.5) { q.gone = 6; q.grow = 0; V.popped = (V.popped || 0) + 1; burst(x, y, z, [0xffffff, 0xbdf3ff, 0xffd0f0][V.popped % 3], 8, 3 + q.s); sfx.bubPop(); set(q.i, x, y, z, 0.001); continue; }
+    q.grow = Math.min(1, (q.grow === undefined ? 1 : q.grow) + dt * 2); const s = q.s * q.grow;
+    set(q.i, x, y, z, s * (1 + Math.sin(clock * 2 + q.ph) * 0.03), s * (1 - Math.sin(clock * 2 + q.ph) * 0.03), s);
+  }
+  V.ducks.forEach((d, i) => { _e.set(Math.sin(clock * 1.1 + d.ph) * (d.dry ? 0.03 : 0.09), d.ry + Math.sin(clock * 0.2 + d.ph) * (d.dry ? 0.1 : 0.5), Math.sin(clock * 0.9 + d.ph * 2) * (d.dry ? 0.03 : 0.08)); V.duckIm.setMatrixAt(i, _m4.compose(_v.set(d.x, d.y + (d.dry ? Math.abs(Math.sin(clock * 3 + d.ph)) * 0.12 : Math.sin(clock * 1.3 + d.ph) * 0.25), d.z), _q.setFromEuler(_e), _s.setScalar(d.s))); }); V.duckIm.instanceMatrix.needsUpdate = true;
+  if (V.spout && m.gl) { V.spout.position.set(m.gl.gey.x, m.gl.gey.y, m.gl.gey.z); V.spout.visible = m.gl.state !== 'wait'; V.spout.scale.setScalar(m.gl.gey.on > 0 ? 1 : 0.6); }
+  const g = m.gl, X = V.gl;
+  if (g && X) {
+    const fr = g.state === 'friend' || g.state === 'sorry', bob = fr ? 0 : Math.sin(clock * 1.8) * 0.25, sq = g.sq, hop = g.state === 'friend' ? Math.abs(Math.sin(clock * 5)) * 0.5 : 0;
+    X.g.position.set(g.x, g.y + bob + hop, g.z); X.g.rotation.y = Math.atan2(pl.x - g.x, pl.z - g.z) + (g.state === 'hit' ? g.t * 9 : 0);
+    X.g.scale.set(g.s * (1 + sq * 0.3), g.s * (1 - sq * 0.35) * (1 + Math.sin(clock * 3.1) * 0.04), g.s * (1 + sq * 0.3));
+    X.wand.rotation.z = -0.5 + Math.sin(clock * 2.4) * 0.25;
+    const big = fr ? 0.001 : BM.GL_H * g.s * 0.74 * (1 + sq * 0.2); set(V.glI, g.x, g.y + bob + BM.GL_H * g.s * 0.5, g.z, big * (1 + Math.sin(clock * 2.3) * 0.03), big * (1 - Math.sin(clock * 2.3) * 0.03), big);
+    if (g.state !== 'wait' && (X.blow -= dt) <= 0) { X.blow = fr ? 0.25 : 0.7; burst(g.x + Math.sin(X.g.rotation.y) * 2 * g.s, g.y + 2.6 * g.s, g.z + Math.cos(X.g.rotation.y) * 2 * g.s, [0xffffff, 0xbdf3ff, 0xffd0f0][Math.floor(clock * 3) % 3], fr ? 5 : 3, 2.5); }
+  }
+  im.instanceMatrix.needsUpdate = true;
+}
+function bubbleEvent(type, d) {
+  if (!W || !W.bm || !W.bm.any) return;
+  switch (type) {
+    case 'bubRide': sfx.bubIn(); burst(d.x, d.y + 1.2, d.z, 0xbdf3ff, 10, 3); break;
+    case 'bubRideOut': sfx.bubPop(); burst(d.px, d.py + 1, d.pz, 0xffffff, 16, 6); showMsg('POP! 🫧', 0.9); break;
+    case 'bubCatch': sfx.bubIn(); burst(d.x, d.y + 1, d.z, 0xbdf3ff, 14, 5); showMsg('GOT YOU! 🫧', 0.9); break;
+    case 'bubRideEnd': sfx.bubPop(); burst(d.px, d.py + 1, d.pz, 0xffd0f0, 14, 5); break;
+    case 'bubGeyser': sfx.bubWhoosh(); break;
+    case 'bubPadWobble': sfx.bubWobble(); break;
+    case 'bubPadPop': sfx.bubPop(); burst(d.cx, d.cy, d.cz, 0xffffff, 12, 5); break;
+    case 'bubPadBack': if (Math.hypot(d.cx - W.player.x, d.cz - W.player.z) < 30) sfx.bubBack(); break;
+    case 'bubSploosh': sfx.bubSploosh(); burst(d.x, d.y + 0.4, d.z, 0xffffff, 26, 7); showMsg('SPLOOSH! 🫧', 1.2); break;
+    case 'bop': if (W.L.theme === 'bubble' && d) burst(d.x, d.y + 0.8, d.z, 0xbdf3ff, 12, 5); break;   // a Bubble Gloopy pops into bubbles
+    case 'bglEnter': sfx.bglGiggle(); showMsg('BUBBLE GLOOP!', 1.6); showTip('Bubble Gloop: "Blub blub! Catch me if you can!"', 4); break;
+    case 'bglBoing': sfx.bubWobble(); showMsg('BOING! Ride the fountain OVER his head!', 1.8); break;
+    case 'bglBop': sfx.bglBop(); burst(d.x, d.y + BM.GL_H * d.s, d.z, 0xffffff, 30, 8); if (d.hp > 0) showMsg(d.hp === 2 ? 'BOP! "Hee hee! That TICKLES!"' : 'BOP! "Ooh, I am getting SMALLER!"', 2.2); break;
+    case 'bglFloat': sfx.bglGiggle(); break;
+    case 'bglSorry': sfx.bglSorry(); showMsg('"Sorry! I only wanted somebody to BLOW BUBBLES with!"', 3.4); break;
+    case 'bglFriend': sfx.cheer(); sfx.rocket(); showMsg('Bubble Gloop is your FRIEND now! Jump in the rocket! 🚀', 3.2); burst(d.x, d.y + 2, d.z, 0xff8fd0, 40, 9); break;
+  }
+}
 // ---------- move the 3D stuff to match the world ----------
 let roboMesh = null, roboLook = null, roboGold = false, clock = 0;
 function ensureRobo() {
@@ -4371,9 +4891,10 @@ function syncVisuals(dt) {
   G.coins.instanceMatrix.needsUpdate = true;
   G.coins.material.emissiveIntensity = 0.45 + 0.4 * Math.max(0, Math.sin(clock * 3.1)) ** 4;   // a glint
   W.springs.forEach((s, i) => { G.springs[i].pad.position.y = 0.35 - s.squish * 0.2; G.springs[i].g.visible = near(s, 110); });
-  syncThings(dt, pl, near);
+  syncThings(dt, pl, near); syncPuffs();
   if (G.junk) syncJunk(dt, pl);   // r05-junk-draw
   syncHub(dt, pl);                // Moon Base, and the STAR TRAIL in every world: r07-hub-draw
+  if (G.bub) syncBubbleMoon(dt, pl);   // r10-bubble-draw
   if (G.mid) syncMid(dt, pl);     // r06-mid-draw
   W.checks.forEach((c, i) => { G.checks[i].visible = near(c, 120); const cl = G.checks[i].userData.cloth; cl.material.color.setHex(c.hit ? 0x00e676 : 0x9e9e9e); cl.rotation.y = Math.sin(clock * 4) * 0.25; });
   if (G.goal) { G.goal.position.y = W.goal.y + Math.sin(clock * 2) * 0.1; G.goal.rotation.y += dt; G.goal.userData.flame.scale.y = 0.8 + Math.random() * 0.5; }
@@ -4586,8 +5107,11 @@ function showMsg(t, secs = 1.6) { $('msg').textContent = t; $('msg').style.opaci
 // tipWords() (p04c) still turns the tokens into words for anything that is not the tip pill, and marks them so the pill draws them all the same.
 const TIP_KEYS = { JUMP: ['south', 'SPACE', '#43a047', 'A', '#43a047'], BOP: ['east', 'X', '#e53935', 'B', '#e53935'], DASH: ['west', '⇧', '#fb8c00', 'X', '#1e88e5'], TOY: ['north', 'F', '#d81b9a', 'Y', '#f9a825'] };
 const TIP_WORDS = { JUMP: 'JUMP', SPACE: 'JUMP', BOP: 'BOP', X: 'BOP', DASH: 'DASH', SHIFT: 'DASH', TOY: 'TOY', F: 'TOY' };
+const TIP_TOYS = { BONK: 'bonk', BUBBLE: 'bubble', SLURP: 'slurp' };   // {BONK} {BUBBLE} {SLURP}: a toy's own picture, as on the toy button; {SWAP}: what changes the toy in his hand (R, or that button with its toy on it)
 let tipPics = 0;   // pictures in the tip that is up (telemetry)
 function tipPic(k) {
+  if (TIP_TOYS[k]) return '<span class="kp kp-toy" data-k="' + k + '">' + TOY_PIC[TIP_TOYS[k]] + '</span>';
+  if (k === 'SWAP') return touchUI ? '<span class="kp kp-toy kp-swap" data-k="SWAP">' + TOY_PIC[toyInHand() || 'bonk'] + '<i>⟳</i></span>' : '<span class="kp kp-key" data-k="SWAP">R</span>';
   if (k === 'DUSTY') return DUSTY_FACE;
   const pad = !touchUI && navigator.getGamepads && [...navigator.getGamepads()].some(Boolean);
   if (k === 'RUN') return touchUI ? '<span class="kp kp-stick" data-k="RUN"><b></b></span>' : '<span class="kp kp-key" data-k="RUN">←↑→</span>';
@@ -4598,7 +5122,7 @@ function tipPic(k) {
 }
 function tipHtml(t) {
   const esc = String(t).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
-  return esc.replace(/\u2063([A-Z]+)\u2063/g, (m, w) => TIP_WORDS[w] ? tipPic(TIP_WORDS[w]) : w).replace(/\{(JUMP|BOP|DASH|TOY|RUN|DUSTY)\}/g, (m, k) => tipPic(k));
+  return esc.replace(/\u2063([A-Z]+)\u2063/g, (m, w) => TIP_WORDS[w] ? tipPic(TIP_WORDS[w]) : w).replace(/\{(JUMP|BOP|DASH|TOY|RUN|DUSTY|SWAP|BONK|BUBBLE|SLURP)\}/g, (m, k) => tipPic(k));
 }
 function showTip(t, secs = 6) { const e = $('tip'); e.innerHTML = tipHtml(t); tipPics = e.querySelectorAll('.kp, .kp-dusty').length; e.style.opacity = 1; tipT = secs; }
 function hud() {
@@ -4617,6 +5141,7 @@ onEvent = (type, d) => {
   if (W.hub && hubEvent(type, d)) return;   // Moon Base: r07-hub-draw
   if (crabEvent(type, d)) return;   // Junkyard Pinch's fight: r08-pinch-draw
   dustyEvent(type, d);   // Dusty and her dust clouds add their words and sounds (r09-dusty-draw)
+  bubbleEvent(type, d);   // Bubble Moon's words and sounds (r10-bubble-draw); it only adds
   midEvent(type, d);   // the middle worlds add their own words and sounds (r06-mid-draw)
   switch (type) {
     case 'coin': saveMid(); d.fly = COIN_FLY; coinRun = W.t - coinT < 0.9 && W.t >= coinT ? coinRun + 1 : 0; coinT = W.t; sfx.coin(coinRun); burst(d.x, d.y, d.z, 0xffd54f, 10, 3); hud(); break;
@@ -4635,13 +5160,16 @@ onEvent = (type, d) => {
     case 'pound': sfx.pound(); cam.shake = 0.4; fxRing(pl.x, pl.y + 0.08, pl.z, 0xffffff, 2.4); burst(pl.x, pl.y + 0.1, pl.z, 0xffffff, 14, 5); break;
     case 'ouch': sfx.ouch(); break;
     case 'boing': sfx.boing(); break;
-    case 'respawn': sfx.boing(); flash(); showMsg('Boing! Try again!', 1.4); snapCamera(typeof cam.flagYaw === 'number' ? cam.flagYaw : cam.yaw); break;   // back to the view he had at the flag (D14)
-    case 'check': cam.flagYaw = cam.yaw; saveMid(); sfx.check(); burst(d.x, d.y + 2, d.z, 0x00e676, 20, 5); showMsg('Checkpoint! 🚩', 1.4); break;
+    case 'respawn': sfx.boing(); flash(); showMsg('Boing! Try again!', 1.4); snapCamera(typeof cam.flagYaw === 'number' ? cam.flagYaw : cam.yaw); break;   // the view from the flag down the path, only at this cut (D14, D18-masher)
+    case 'check': { const on = pathYaw(d); cam.flagYaw = on === null ? cam.yaw : on; }   // after a fall the view looks down the path from here, so UP goes on (D18-masher; it was the view he had at the flag, D14)
+      saveMid(); sfx.check(); burst(d.x, d.y + 2, d.z, 0x00e676, 20, 5); showMsg('Checkpoint! 🚩', 1.4); break;
     case 'goal': sfx.goal(); sfx.rocket(); burst(pl.x, pl.y + 1, pl.z, 0xffeb3b, 40, 7); doneT = 1.6; break;
     case 'bit': sfx.bit(); burst(d.x, d.y, d.z, 0xffd740, 40, 7); showMsg('GOLDEN BIT! ' + bitsGot() + ' of ' + W.bits.length + ' 🌟', 2.2); hud(); break;
     case 'toy': if (d.k === 'crate') { sfx.crate(); burst(d.x, d.y + 0.5, d.z, 0xc98a4a, 18, 5); } break;
     case 'rustle': sfx.rustle(); burst(d.x, d.y + 0.5, d.z, 0x49c24a, 8, 2.6); break;
     case 'shroom': sfx.shroom(); burst(d.x, d.y + 0.7, d.z, 0xff8a9a, 8, 3); break;
+    case 'puff': sfx.shroom(); sfx.tickle(); burst(d.x, d.y + 0.4, d.z, 0xffffff, 22, 6); fxRing(pl.x, d.y + 0.3, pl.z, 0xffffff, 3); showMsg(['BOING! Hee hee!', 'BOING! That tickles!', 'BOING! Again, again!'][(W.puffed - 1) % 3], 1); if (W.puffed === 1 && tipT <= 0) showTip('A GIGGLE CLOUD! It LOVES being bounced on!', 4); break;
+    case 'ledge': sfx.jump(); burst(pl.x, pl.y + 0.9, pl.z, 0xffffff, 8, 2.5); break;
     case 'bell': sfx.bell(); burst(d.x, d.y + 1.4, d.z, 0xffd740, 16, 4); showMsg('DING DONG! 🔔', 1); break;
     case 'cheer': sfx.cheer(); showTip('🤖 ' + BOTS[d.who][0] + ': "' + d.say + '"', 4.5); burst(d.x, d.y + 1.2, d.z, BOTS[d.who][1], 14, 4); break;
     case 'tip': showTip(tipWords(d), 6.5); break;
@@ -4656,7 +5184,7 @@ function buildLevelButtons() {
   const box = $('levels'); box.innerHTML = ''; box.hidden = !savedGame() && progress.unlocked < 2;   // a brand-new player sees one button
   const cols = ['#43a047', '#039be5', '#e64a19', '#8e24aa', '#5e35b1', '#ef6c00', '#e5482b'];
   LEVELS.forEach((L, i) => {
-    const b = document.createElement('button'), locked = i >= progress.unlocked;
+    const b = document.createElement('button'), locked = !levelOpen(i);
     b.className = 'lvl' + (locked ? ' locked' : ''); b.style.background = cols[i];
     b.setAttribute('aria-label', (i + 1) + '. ' + L.name + (locked ? ', locked' : midOf(i) ? ', keep going!' : '')); b.title = L.name;
     b.innerHTML = (locked ? '🔒' : L.emoji) + (midOf(i) && !locked ? '<i>🚩</i>' : '');
@@ -4675,7 +5203,7 @@ let askNewT = 0;
 function showNewAsk() { $('newBtn').hidden = !savedGame(); $('newBtn').className = 'small' + (askNewT > 0 ? ' ask' : ''); $('newBtn').textContent = askNewT > 0 ? 'START OVER?' : 'NEW GAME'; }
 function newGame() {
   askNewT = 0;
-  progress = { unlocked: 1, best: {}, won: !!progress.won, mid: {}, bolts: progress.bolts || 0, shop: progress.shop || {}, shopOff: progress.shopOff || {}, doors: 1, pinch: !!progress.pinch }; saveProgress();
+  progress = { unlocked: 1, best: {}, won: !!progress.won, mid: {}, bolts: progress.bolts || 0, shop: progress.shop || {}, shopOff: progress.shopOff || {}, doors: 1, pinch: !!progress.pinch, bubbleFriend: !!progress.bubbleFriend }; saveProgress();
   selLevel = 0; sfx.click(); startHub();
 }
 function pickNew() { if (!savedGame()) return; wakeAudio(); if (askNewT > 0) newGame(); else { askNewT = 3; sfx.click(); showNewAsk(); } }
@@ -4707,7 +5235,7 @@ function menuKey(k, rep) {
     if (askNewT > 0 && k === 'Escape') { askNewT = 0; showNewAsk(); return; }
     const go = KEYMAP[k], n = k >= '1' && k <= '9' ? k - 1 : -1;
     if (rep) return;
-    if (n >= 0 && n < LEVELS.length) { if (n < progress.unlocked) startLevel(n); else sfx.nope(); }                  // 1 to 6: straight into that world
+    if (n >= 0 && n < LEVELS.length) { if (levelOpen(n)) startLevel(n); else sfx.nope(); }                  // 1 to 6: straight into that world
     else if (go === 'down' || go === 'right' || go === 'up' || go === 'left') {
       const q = titlePick + (go === 'down' || go === 'right' ? 1 : -1); if (!$('levels').hidden && q >= -1 && q < progress.unlocked) { titlePick = q; sfx.click(); showTitlePick(); } else sfx.nope();
     } else if (k === 'Enter' || k === ' ') playTitle();
@@ -4724,7 +5252,7 @@ let camPitchWas = null;   // the title looks from lower and nearer; in play it i
 function goTitle() {
   mode = 'title'; keys.clear(); loadLook(); titlePick = -1; hubPending = null;
   $('title').hidden = false; $('done').hidden = true; $('pause').hidden = true; $('hud').hidden = true; $('bossbar').hidden = true; $('msg').style.opacity = 0; $('tip').style.opacity = 0; msgT = tipT = 0;
-  if (selLevel >= progress.unlocked) selLevel = progress.unlocked - 1;
+  if (!levelOpen(selLevel)) selLevel = progress.unlocked - 1;
   document.body.classList.add('at-title'); askNewT = 0; showNewAsk(); buildLevelButtons();
   newHub(); buildLevel(); if (camPitchWas === null) camPitchWas = cam.pitch; cam.pitch = 0.17; cam.dist = 7; snapCamera(0);
 }
@@ -4742,10 +5270,10 @@ function startHub(from = null) {   // home. from: the world he comes out of (he 
   showMsg('🌙 Moon Base', 1.8); if (!hubTold && !savedGame()) { hubTold = true; showTip(touchUI ? 'Left thumb = run.  Run through the big round gate!' : 'Arrows = run.  Run through the big round gate!', 7); H.dustyT = 7; }
 }
 function startLevel(i, fresh = false) {   // fresh: from its first island even if it was left half way
-  if (i >= progress.unlocked) return;
+  if (!levelOpen(i)) return;
   selLevel = i; mode = 'play'; hubPending = null; offTitle(); keys.clear(); jumpHit = bopHit = false; hoverTipShown = false;
   if (fresh && progress.mid && progress.mid[i]) { delete progress.mid[i]; saveProgress(); }
-  newWorld(i); const back = resumeMid(); buildLevel(); snapCamera(0); cam.flagYaw = 0;
+  newWorld(i); const back = resumeMid(); buildLevel(); const on = back && W.checks.includes(W.check) ? pathYaw(W.check) : null; snapCamera(on || 0); cam.flagYaw = cam.yaw;
   $('pause').hidden = true; $('title').hidden = true; $('done').hidden = true; $('hud').hidden = false;
   hud(); showMsg(W.L.emoji + ' ' + W.L.name, 2);
   showTip(W.L.tip.replace('SPACE', '{JUMP}'), 7);
@@ -4754,14 +5282,14 @@ function startLevel(i, fresh = false) {   // fresh: from its first island even i
 }
 function showDone() {
   mode = 'done'; doneT = 0.4; $('hud').hidden = true; $('bossbar').hidden = true; $('done').hidden = false; $('tip').style.opacity = 0; $('msg').style.opacity = 0; msgT = 0;
-  const last = W.li === LEVELS.length - 1, king = !!W.boss, next = LEVELS[W.li + 1];   // King Gloop's win screen (trophy, secret code) shows after the boss, wherever he is in the list
+  const last = W.li === LEVELS.length - 1 || W.li + 1 === BUB_LI,   /* Bubble Moon (the last in the list) is never anybody's NEXT: it has its own gate (D18) */  king = !!W.boss, next = LEVELS[W.li + 1];   // King Gloop's win screen (trophy, secret code) shows after the boss, wherever he is in the list
   $('doneTitle').textContent = king ? '🏆 YOU BEAT GIANT KING GLOOP! 🏆' : '🚀 LEVEL DONE! 🚀';
   $('doneText').textContent = '🪙 You got ' + W.coinsGot + ' of ' + W.coins.length + ' coins!' + (W.bits && W.bits.length ? '  🌟 ' + bitsGot() + ' of ' + W.bits.length + ' Golden Bits!' : '') + (king ? '  You won a trophy!' : '') + (last ? (king ? '' : (W.crab ? '  Junkyard Pinch is your friend now. Snip snap!' : '  You flew through the whole ' + W.L.name + '!')) : '  Next: ' + next.emoji + ' ' + next.name);
   $('nextBtn').hidden = last; $('nextBtn').textContent = last ? '' : next.emoji + ' NEXT ▶'; donePick = 0; showDonePick();
   $('secretCode').hidden = !king;   // 🕵️ secret code for the Decoder Ring in the book
   if (king) codeSeen('blast');
 }
-function nextAfterDone() { if (W.li === LEVELS.length - 1) startHub(W.li); else startLevel(W.li + 1); }
+function nextAfterDone() { if (W.li === LEVELS.length - 1 || W.li + 1 === BUB_LI) startHub(W.li); else startLevel(W.li + 1); }
 
 // ---------- main loop (fixed 60 steps a second, drawing as fast as the screen) ----------
 let last = performance.now(), acc = 0, frameN = 0;
@@ -4916,6 +5444,14 @@ requestAnimationFrame(loop);
     def('dusty', () => { const D = initDusty(); return D.on ? { x: D.x, y: D.y, z: D.z, state: D.state, fly: D.fly } : null; }); def('dustyDist', () => { const D = initDusty(), p = W.player; return D.on ? Math.hypot(D.x - p.x, D.y - p.y, D.z - p.z) : null; });
     def('dustyHint', () => { const h = initDusty().hint; return h ? { kind: h.kind, told: h.told, x: h.x, z: h.z } : null; }); def('dust', () => initDusty().clouds.filter(c => !c.gone).length, 0); def('dustSwept', () => initDusty().swept, 0);
     def('tipPics', () => (+document.getElementById('tip').style.opacity > 0 ? [...document.getElementById('tip').querySelectorAll('.kp, .kp-dusty')].map(e => e.getAttribute('data-k') || 'DUSTY') : []), []); def('gooPlugs', () => W.springs.filter(s => s.goo > 0).length, 0);
+    // Bubble Moon (cycle 8, lane bubble): its machines and Bubble Gloop
+    def('bubMachine', () => bmMachine()); def('bubRides', () => bmInit().rides.length, 0); def('bubRode', () => bmInit().rode, 0); def('bubRideEnds', () => bmInit().rideEnds, 0); def('bubRideOuts', () => bmInit().rideOuts, 0); def('bubCaught', () => bmInit().caught || 0, 0);
+    def('bubRiding', () => !!W.player.bub, false); def('bubGeysers', () => bmInit().geysers.length, 0); def('bubGeysered', () => bmInit().geysered, 0); def('bubPads', () => bmInit().pads.length, 0); def('bubPops', () => bmInit().pops, 0);
+    def('bubSplash', () => bmInit().splash, 0); def('hubBubbleGloop', () => !!(G && G.bub && G.bub.home), false); def('hubBubbleGiggles', () => (G && G.bub && G.bub.home ? G.bub.giggles : 0), 0); def('bubDriftPopped', () => (G && G.bub && G.bub.popped) || 0, 0); def('bgl', () => !!bmInit().gl, false); def('bglState', () => (bmInit().gl ? bmInit().gl.state : null)); def('bglHp', () => (bmInit().gl ? bmInit().gl.hp : null)); def('bglBops', () => (bmInit().gl ? bmInit().gl.bops : 0), 0);
+    def('bglAt', () => (bmInit().gl ? [bmInit().gl.x, bmInit().gl.y, bmInit().gl.z, bmInit().gl.s] : null)); def('bubbleFriend', () => !!progress.bubbleFriend, false); def('bubOpen', () => bubOpen(), false);
+    def('bubLength', () => { const L = LEVELS[BUB_LI], m = L.plats.filter(p => !p.opt); let s = Math.hypot(m[0].x - L.start[0], m[0].z - L.start[2]); for (let i = 1; i < m.length; i++) s += Math.hypot(m[i].x - m[i - 1].x, m[i].y - m[i - 1].y, m[i].z - m[i - 1].z); return Math.round(s); }, 0);
+    // Giggle Clouds (p04c): in the level, times bounced on; the toy a step is asking him to pick (null = the right one is in his hand)
+    def('puffs', () => W.puffs.length, 0); def('puffed', () => W.puffed, 0); def('pickToy', () => W.kit.pick);
     window.__rj = rj;
 
     const enter = (i) => { const u = progress.unlocked; progress.unlocked = Math.max(u, i + 1); try { startLevel(i, true); } finally { progress.unlocked = u; } };
