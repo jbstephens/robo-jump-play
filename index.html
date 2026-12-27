@@ -284,6 +284,7 @@ const LEVELS = [
   // an ice island that slides sideways, and the big ice slide down to the rocket (or the rail over it). Islands in path order; opt: 1 = off the path.
   // Cycle 6, THE BUBBLE STEP (B21, D14, D16b): after flag 3 the way on is a shelf 5.3 m up (island 10, need: 'bubble'): too high for a double jump (4.1 m).
   // He blows a bubble with the Blooper this level hands him at its start, bounces on it and jumps again. No gap under it to speak of, and flag 3 is on the island before.
+  // Review 7: a second Blooper present stands on flag 3's island (and a second Slurper at Lava Moon's goo plug): a child who hopped over the one at the start was stuck here.
   // Everything after it was lifted 5.3 m and moved on 5.5 m in one piece (liftBeyond): the numbers below, beyond z -70.5, are the old ones.
   dustCoins(toyCoins(liftBeyond({ name: 'Crystal Caves', emoji: '💎', theme: 'ice', start: [0, 0, 2], fallBelow: 9,
     dust: [[-4.3, 0, -2, 1.1, 4], [-1.4, 5.5, -52.6, 1.2, 4], [2, 12, -118.8, 1.1, 4]],
@@ -313,7 +314,7 @@ const LEVELS = [
     bits: [[14, 9.3, -92], [-13.5, 13.3, -117], [8, 8.8, -104]],
     toys: [toy('crate', 3, 0, 1.6, 3), toy('crate', -3.2, 0, -1, 3), toy('shroom', -1.8, 5.5, -57.2, 1), toy('crate', 3.4, 5.5, -53, 3), toy('crate', 16.4, 7, -64.4, 3),
       toy('bell', 9.8, 8, -90.4, 3), toy('crate', 2.4, 12, -115.4, 3), toy('crate', -4, 9, -150, 3), toy('bell', 4, 9, -150.4, 3), toy('crate', -14.4, 11.6, -35.7)],
-    gifts: [{ toy: 'bubble', at: [0, 0, -1.4] }, { toy: 'bonk', at: [2.2, 0, -1.8] }], buttons: [{ at: [-5, 13.3, -121], face: [0, -117] }],     // a toy he should have by now is always waiting at the start of a level
+    gifts: [{ toy: 'bubble', at: [0, 0, -1.4] }, { toy: 'bonk', at: [2.2, 0, -1.8] }, { toy: 'bubble', at: [14, 7, -66.5] }], buttons: [{ at: [-5, 13.3, -121], face: [0, -117] }],     // a toy he should have by now is always waiting at the start of a level
     toyTips: [{ at: [14, 7, -66], r: 3.2, toy: 'bubble', text: '{DUSTY} Too high! {TOY} a bubble, BOUNCE, {JUMP}!' }, { at: [-6.4, 6, -35.4], r: 1.8, toy: 'bubble', text: 'Coins way up! {TOY} a bubble, BOUNCE, {JUMP}!' }, { at: [1, 5.5, -51.6], r: 1.4, toy: 'bubble', text: '{TOY} a bubble at the Gloopy! Up he floats!' },
       { at: [8, 8, -90.2], r: 1.5, toy: 'bubble', text: 'No time for the lift? {TOY} a bubble and BOUNCE!' }],
     tips: [{ at: [1, 5.5, -55], r: 3, text: '{DASH} = rocket DASH! It pops crates.', moves: 1 }, { at: [8, 8, -89], r: 2.6, text: 'The lift again! Wait for it, then ride it up.' },
@@ -353,7 +354,7 @@ const LEVELS = [
     bits: [[19, 3.3, -42], [11.5, 11.3, -112], [0, -0.2, 12]],
     toys: [toy('crate', 3, 0, 1.4, 3), toy('crate', -3.2, 0, 0.6, 3), toy('bell', 14.6, 2, -43.6, 3), toy('crate', -6.4, 7, -71, 3), toy('shroom', 7.4, 7, -114, 1),
       toy('crate', 3, 11.5, -122, 3), toy('crate', 1, 11.5, -160, 3), toy('bell', 9.2, 11.5, -160.4, 3)],
-    gifts: [{ toy: 'slurp', at: [0, 0, -1.4] }, { toy: 'bonk', at: [2.4, 0, -1.4] }, { toy: 'bubble', at: [-2.4, 0, -1.6] }], buttons: [{ at: [2.2, 8.2, -82.4], face: [-4, -80] }],
+    gifts: [{ toy: 'slurp', at: [0, 0, -1.4] }, { toy: 'bonk', at: [2.4, 0, -1.4] }, { toy: 'bubble', at: [-2.4, 0, -1.6] }, { toy: 'slurp', at: [2.4, 2, -56.2] }], buttons: [{ at: [2.2, 8.2, -82.4], face: [-4, -80] }],
     toyTips: [{ at: [4, 2, -57], r: 2.8, toy: 'slurp', text: '{DUSTY} Goo on the spring! HOLD {TOY}' }, { at: [0, 0, -23], r: 2.8, toy: 'slurp', text: 'Coins over the lava! HOLD {TOY} = SLUUURP!' }, { at: [12, 2, -39.6], r: 1.6, toy: 'slurp', text: 'HOLD {TOY} at a Gloopy: tickle, tickle!' }],
     tips: [{ at: [4.6, 0, 0], r: 2, text: 'A BURP BUBBLE! Hop in: it burps you sky high!' }, { at: [-4, 7, -80], r: 3.5, text: 'More rocks to ride! Wait for each one to come.' },
       { at: [7, 7, -114.6], r: 2.2, text: 'Way up there! {JUMP} {BOP} POUND, then {JUMP} = BIG BOUNCE!', moves: 1 },
@@ -386,7 +387,7 @@ const LEVELS = [
     bits: [[-7, 1.3, -24], [3, 9, -126], [20, 7.5, -92]],
     toys: [toy('crate', 3, 0, 1.4, 3), toy('crate', -3.2, 0, 0.6, 3), toy('bell', 21, 2, -29.6, 3), toy('crate', 16, 3, -64, 3), toy('crate', 10.6, 6.2, -90.6, 3),
       toy('shroom', 2.6, 6.2, -112, 1), toy('crate', -14, 10, -145, 3), toy('bell', -6, 10, -145.4, 3)],
-    gifts: [{ toy: 'bonk', at: [2.4, 0, -1] }, { toy: 'bubble', at: [-2.4, 0, -1.4] }, { toy: 'slurp', at: [0, 0, 4.4] }], buttons: [{ at: [7, 4.2, -68], face: [13, -65] }],
+    gifts: [{ toy: 'bonk', at: [2.4, 0, -1] }, { toy: 'bubble', at: [-2.4, 0, -1.4] }, { toy: 'slurp', at: [0, 0, -1.8] }], buttons: [{ at: [7, 4.2, -68], face: [13, -65] }],
     toyTips: [{ at: [10.8, 3, -65.6], r: 1.8, toy: 'bonk', text: 'Tired of blinking? {TOY} the BONK BUTTON!' }],
     tips: [{ at: [13, 3, -65], r: 3, text: 'Blinky stairs! In a pickle? {DASH} in the air!', moves: 1 },
       { at: [13, 6.2, -92], r: 3, text: 'Ride the rock, then hop when the blinky one is solid.' },
@@ -1123,7 +1124,8 @@ function updateToys(inp) {   // once a step, from step(), last of the things
   const id = toyInHand();
   for (const k of ['cool', 'grow', 'show', 'blow']) K[k] = Math.max(0, K[k] - DT);
   K.want = inp.toy ? 0.15 : Math.max(0, K.want - DT);
-  for (const g of W.gifts) { g.t += DT; if (!g.got && Math.hypot(pl.x - g.x, pl.z - g.z) < 1.35 && Math.abs(pl.y - g.y) < 1.8) { g.got = true; g.t = 0; if (!hasToy(g.toy)) { giveToy(g.toy); K.show = 1.5; K.showId = g.toy; emit('gift', g); } } }
+  for (const g of W.gifts) { g.t += DT; if (!g.got && Math.hypot(pl.x - g.x, pl.z - g.z) < 1.35 && Math.abs(pl.y - g.y) < 1.8) { g.got = true; g.t = 0; if (!hasToy(g.toy)) { giveToy(g.toy); K.show = 1.5; K.showId = g.toy; emit('gift', g); }
+      for (const o of W.gifts) if (o !== g && o.toy === g.toy && !o.got) { o.got = true; o.t = 9; } } }   // review 7: a level may hold the same toy twice (at its start and where the path needs it); taking one puts the other away
   if (K.want > 0 && K.cool <= 0 && !K.glove && pl.inv < 1) { if (id === 'bonk') { K.want = 0; fireGlove(pl); } else if (id === 'bubble') { K.want = 0; blowBubble(pl); } }
   K.slurping = id === 'slurp' && !!inp.toyHeld && pl.inv < 1 && K.show <= 0;
   for (const e of W.enemies) {
